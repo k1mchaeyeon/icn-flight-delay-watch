@@ -3,7 +3,8 @@
 인천공항 출발편의 지연이 같은 기체의 다음 편으로 번지는 모습을 보여 주는 대시보드.
 
 - 배포 주소: https://chain-delay-watch.vercel.app/airport
-- `site/` : 화면 파일 (index, highway, airport)
+- `site/` : 화면 파일 (index, highway, airport-v1, architecture)
+- `site/airport/` : 국내선 지연 대시보드 저장본(빌드 결과). 원본 코드는 `team-dashboard/`
 - `netlify/functions/*.mjs` : 데이터 중계 함수 (Netlify 와 Vercel 이 같은 코드를 쓴다)
 - `api/*.js`, `vercel.json` : Vercel 진입점과 설정
 - `netlify.toml` : Netlify 설정
@@ -35,3 +36,11 @@
 - `.github/workflows/collect.yml` 이 매일 00:20과 12:20(서울)에 `scripts/collect.mjs` 를 돌려 전날 자료를 `data` 브랜치에 쌓는다.
 - `icn_flights/날짜.json` 인천공항 출발·도착 전체, `kac_departures/날짜.json` 한국공항공사 14개 공항 출발, `icn_weather/날짜_시.json` 인천공항 METAR 최근 30시간(하루 두 번, 겹침 있음), `kac_routes.json` 노선별 거리·소요시간.
 - 인천공항 API 는 3일 전까지만 조회되므로 하루라도 빠지면 Actions 탭에서 수동 실행(days_back 최대 3)으로 메운다.
+
+## /airport 국내선 지연 대시보드 (저장본)
+
+`team-dashboard/` 는 국내선 지연 대시보드(Next.js) 화면 코드를 서버 API 없이 돌도록 옮긴 것이다.
+
+- 화면이 읽던 `/api/*` 응답은 `team-dashboard/public/snapshot/*.json` 저장본으로 바꿨다. 받은 시각은 화면 왼쪽 아래에 표시된다.
+- DB 연결 코드와 실시간 위치 기능은 넣지 않았다.
+- 다시 만들기: `cd team-dashboard && scripts/build.sh` (`SNAPSHOT=1` 이면 저장본을 새로 받는다, `BASE_PATH=/다른경로` 로 올릴 경로를 바꾼다)

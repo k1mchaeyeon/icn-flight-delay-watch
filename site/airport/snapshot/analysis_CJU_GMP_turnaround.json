@@ -1,0 +1,1 @@
+{"rows":[{"bucket_id":1,"eligible_flights":140,"delayed_flights":62,"delay_rate_pct":44.29},{"bucket_id":2,"eligible_flights":987,"delayed_flights":256,"delay_rate_pct":25.94}],"coverage":{"from":"2026-11-23","to":"2026-12-04","days":12}}

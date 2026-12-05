@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+  디자인 토큰 (공항 안내 표지판 + 출발 전광판)
+  - 서비스명 '제때', 마크·파비콘만 귤 껍질 활주로. 화면은 공항
+  - 검정 없음. 글자는 남색 잉크, 바닥은 터미널 회청색, 카드는 흰색
+  - 튀는 요소 하나: 공항 픽토그램 안내(사이드바 단계, 페이지 제목의 노랑 픽토그램 칸 + 한·영 병기)
+  - 노랑은 '지금 있는 곳'과 할 일 버튼에만. 고정폭 숫자는 전광판 안에서만
+  - 전광판: 남색 바탕 + 밝은 상태색, 숫자는 고정폭
+  - 회색 터미널 바닥 위에 흰 카드, 상태색 3단계(제때/지연/심한 지연)
+*/
+:root {
+  --bg: #eef1f5; --surface: #ffffff; --subtle: #f2f4f8; --line: rgba(20, 34, 64, 0.09); --line-strong: rgba(20, 34, 64, 0.18);
+  --ink: #142240; --ink-2: #56607a; --ink-3: #8a93a6;
+  --accent: #ffc82c; --accent-ink: #142240; --accent-soft: rgba(255, 200, 44, 0.22); --accent-strong: #b7860b; --tile: #e7ebf3;
+  --sign: #0d2463; --sign-ink: #ffffff; --sign-2: #b6c2dd;
+  --board: #0a1a47; --board-2: #0d2463; --board-ink: #f8fafc; --board-2-ink: #b6c2dd;
+  --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --ok-lit: #4ade80; --warn-lit: #fbbf24; --bad-lit: #f87171;
+  --chart: #d5dbe6; --chart-strong: #56607a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a1226; --surface: #111a33; --subtle: #18223f; --line: rgba(255, 255, 255, 0.08); --line-strong: rgba(255, 255, 255, 0.16); --tile: #1d2a4d;
+    --ink: #eef1f7; --ink-2: #a9b2c7; --ink-3: #6f7a94;
+    --accent-soft: rgba(255, 200, 44, 0.16); --accent-strong: #ffc82c;
+    --sign: #0b1d4d; --sign-2: #8f9cc0;
+    --board: #08122f; --board-2: #0b1d4d;
+    --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+    --chart: #2a3656; --chart-strong: #a9b2c7;
+    color-scheme: dark;
+  }
+}
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-subtle: var(--subtle);
+  --color-line: var(--line); --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok); --color-warn: var(--warn); --color-bad: var(--bad);
+  --color-chart: var(--chart); --color-chart-strong: var(--chart-strong);
+  --color-accent-strong: var(--accent-strong); --color-tile: var(--tile);
+  --color-sign: var(--sign); --color-sign-ink: var(--sign-ink); --color-sign-2: var(--sign-2);
+  --color-board: var(--board); --color-board-2: var(--board-2); --color-board-ink: var(--board-ink); --color-board-2-ink: var(--board-2-ink);
+  --color-ok-lit: var(--ok-lit); --color-warn-lit: var(--warn-lit); --color-bad-lit: var(--bad-lit);
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", monospace;
+  --font-sans: "Pretendard", "Pretendard Variable", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --radius-ctl: 6px; --radius-card: 8px;
+}
+html { -webkit-font-smoothing: antialiased; accent-color: var(--ink); }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.55; word-break: keep-all; }
+::selection { background: var(--accent-soft); }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* 전광판 숫자: 고정폭 */
+.flap { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+/* 누르면 살짝 줄어든다(160ms ease-out). 유틸리티가 이기도록 base 층에 둔다 */
+@layer base {
+  button, [role="button"], select { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  button:not(:disabled):active, [role="button"]:active { transform: scale(0.97); }
+}
+/* 움직임 줄이기 설정이면 애니메이션·전환을 끄고 눌림도 없앤다 */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  button:active, [role="button"]:active { transform: none !important; }
+}

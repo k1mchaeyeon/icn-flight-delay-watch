@@ -119,11 +119,11 @@ export function LegMap({ legs, cur, AP, pass, chain, live }: { legs: Leg[]; cur:
           <NavigationControl position="top-right" showCompass={false} />
           <Source id="routes" type="geojson" data={geo}>
             {chain ? [
-                <Layer key="h" id="route-me-halo" type="line" filter={["==", ["get", "me"], 1]} paint={{ "line-color": "#ffc82c", "line-width": 9, "line-opacity": 0.55 }} layout={{ "line-cap": "round" }} />,
+                <Layer key="h" id="route-me-halo" type="line" filter={["==", ["get", "me"], 1]} paint={{ "line-color": "#024ad8", "line-width": 9, "line-opacity": 0.2 }} layout={{ "line-cap": "round" }} />,
                 <Layer key="a" id="route-all" type="line" paint={{ "line-color": ["get", "color"], "line-width": ["case", ["==", ["get", "me"], 1], 4, 2.5], "line-opacity": ["get", "op"] }} layout={{ "line-cap": "round" }} />,
             ] : [
                 <Layer key="p" id="route-prev" type="line" filter={["==", ["get", "me"], 0]} paint={{ "line-color": dark ? "#e4e4e7" : "#52525b", "line-width": 2, "line-dasharray": [2, 2] }} />,
-                <Layer key="m" id="route-me" type="line" filter={["==", ["get", "me"], 1]} paint={{ "line-color": "#2563eb", "line-width": 3 }} layout={{ "line-cap": "round" }} />,
+                <Layer key="m" id="route-me" type="line" filter={["==", ["get", "me"], 1]} paint={{ "line-color": "#024ad8", "line-width": 3 }} layout={{ "line-cap": "round" }} />,
             ]}
           </Source>
           {Object.entries(AP).map(([c, a]) => (

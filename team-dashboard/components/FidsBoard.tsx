@@ -9,22 +9,21 @@ import { WxChip } from "@/components/WxWarning";
 function remark(x: Leg) {
   const d = x.dep_delay_gate_est_min;
   if (x.dep_status && /결항|취소/.test(x.dep_status)) return { ko: "결항", en: "CANCELLED", cls: "text-red-400" };
-  if (d == null) return { ko: "예정", en: "SCHEDULED", cls: "text-sky-300" };
+  if (d == null) return { ko: "예정", en: "SCHEDULED", cls: "text-board-2-ink" };
   if (d > 15) return { ko: "지연출발", en: `+${Math.round(d)} MIN`, cls: "text-amber-300" };
   return { ko: "출발", en: "DEPARTED", cls: "text-emerald-300" };
 }
 
 // route: 목적지 대신 "출발 → 도착" 구간을 보여 준다(같은 기체의 하루 일정용)
+// 줄 크기·글자는 출발 전 전광판(DepartureBoard)과 맞춘다. 모바일은 변경·항공사 칸을 뺀다(편명 앞 두 글자가 항공사)
 export function FidsBoard({ rows, ko, mine, route = false }: { rows: Leg[]; ko: (c: string | null) => string; mine?: Leg; route?: boolean }) {
-  const cols = route
-    ? "grid-cols-[48px_48px_minmax(96px,1.2fr)_64px_minmax(112px,1.3fr)_minmax(84px,1fr)]"
-    : "grid-cols-[48px_48px_minmax(96px,1.3fr)_64px_minmax(70px,1fr)_minmax(84px,1fr)]";
+  const cols = "grid-cols-[54px_minmax(76px,1fr)_minmax(0,1fr)_80px] md:grid-cols-[72px_72px_minmax(0,1.2fr)_92px_minmax(0,1fr)_128px]";
+  const hideSm = (i: number) => (i === 1 || i === 2 ? "hidden md:block" : "");
   return (
-    <div className="overflow-x-auto rounded-[6px] border-4 border-[#05070d] bg-[#0a1a47]">
-     <div className={route ? "min-w-[560px]" : ""}>
-      <div className={`grid ${cols} gap-2 bg-[#0d2463] px-3 py-1.5 text-[12px] font-bold leading-tight text-white`}>
-        {[["시간", "Time"], ["변경", "Actual"], ["항공사", "Airline"], ["편명", "Flight"], route ? ["구간", "Route"] : ["목적지", "To"], ["비고", "Remarks"]].map(([k, e]) => (
-          <span key={e}>{k}<span className="block font-semibold text-slate-400">{e}</span></span>
+    <div className="overflow-hidden rounded-[16px] bg-board text-board-ink">
+      <div className={`grid ${cols} gap-2 bg-board-2 px-4 py-2 text-[12px] font-bold leading-tight md:px-6`}>
+        {[["시간", "Time"], ["변경", "Actual"], ["항공사", "Airline"], ["편명", "Flight"], route ? ["구간", "Route"] : ["목적지", "To"], ["비고", "Remarks"]].map(([k, e], i) => (
+          <span key={e} className={hideSm(i)}>{k}<span className="block font-semibold text-board-2-ink">{e}</span></span>
         ))}
       </div>
       {rows.map((x, i) => {
@@ -32,26 +31,27 @@ export function FidsBoard({ rows, ko, mine, route = false }: { rows: Leg[]; ko: 
         const changed = x.dep_actual_at && hm(x.dep_actual_at) !== hm(x.dep_sched_at);
         return (
           <div key={x.flight_no + x.dep_sched_at}
-            className={`grid ${cols} items-center gap-2 px-3 py-1.5 text-[12px] font-bold text-white ${i % 2 ? "bg-[#0f2a6b]" : "bg-[#0b2159]"} ${x === mine ? "outline outline-2 -outline-offset-2 outline-amber-400" : ""}`}>
-            <span className="font-mono tabular-nums">{hm(x.dep_sched_at)}</span>
-            <span className={`font-mono tabular-nums ${changed ? ((x.dep_delay_gate_est_min ?? 0) > 15 ? "text-amber-300" : "text-sky-200") : "text-transparent"}`}>{changed ? hm(x.dep_actual_at) : "--:--"}</span>
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="flex h-[18px] w-7 shrink-0 items-center justify-center rounded-[2px] bg-white/15 text-[12px] font-black">{code}</span>
-              <span className="truncate font-semibold text-slate-100">{x.airline_name}</span>
+            className={`grid ${cols} items-center gap-2 px-4 py-3 text-[14px] font-bold md:px-6 ${i % 2 ? "bg-board-2" : "bg-board"} ${x === mine ? "outline outline-2 -outline-offset-2 outline-accent" : ""}`}>
+            <span className="flap text-[18px] text-white md:text-[20px]">{hm(x.dep_sched_at)}</span>
+            <span className={`flap hidden text-[18px] md:block md:text-[20px] ${changed ? ((x.dep_delay_gate_est_min ?? 0) > 15 ? "text-amber-300" : "text-white") : "text-transparent"}`}>{changed ? hm(x.dep_actual_at) : "--:--"}</span>
+            <span className="hidden min-w-0 items-center gap-2 md:flex">
+              <span className="flex h-[20px] w-8 shrink-0 items-center justify-center rounded-[2px] bg-white/15 text-[12px] font-black">{code}</span>
+              <span className="truncate">{x.airline_name}</span>
             </span>
-            <span className="font-mono">{x.flight_no}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="flap truncate text-[16px] text-white">{x.flight_no}</span>
+            </span>
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{route ? `${ko(x.dep_airport)} → ${ko(x.arr_airport)}` : ko(x.arr_airport)}</span>
               <WxChip leg={x} ko={ko} />
             </span>
             <span className={`min-w-0 leading-tight ${rm.cls}`}>
               <span className="block truncate">{rm.ko}</span>
-              <span className="block truncate text-[11px] font-semibold opacity-80">{rm.en}</span>
+              <span className="flap block truncate text-[11px] opacity-90">{rm.en}</span>
             </span>
           </div>
         );
       })}
-     </div>
     </div>
   );
 }

@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
 /*
-  디자인 토큰 (공항 안내 표지판 + 출발 전광판)
-  - 서비스명 '제때', 마크·파비콘만 귤 껍질 활주로. 화면은 공항
-  - 검정 없음. 글자는 남색 잉크, 바닥은 터미널 회청색, 카드는 흰색
-  - 튀는 요소 하나: 공항 픽토그램 안내(사이드바 단계, 페이지 제목의 노랑 픽토그램 칸 + 한·영 병기)
-  - 노랑은 '지금 있는 곳'과 할 일 버튼에만. 고정폭 숫자는 전광판 안에서만
-  - 전광판: 남색 바탕 + 밝은 상태색, 숫자는 고정폭
-  - 회색 터미널 바닥 위에 흰 카드, 상태색 3단계(제때/지연/심한 지연)
+  디자인 토큰 (HP 분석 DESIGN.md)
+  - 흰 종이 + 옅은 회색 띠(#f7f7f7). 파랑 #024ad8은 버튼·링크·쉐브론·고른 칸 숫자에만(한 화면 두 군데 이하)
+  - 글자는 한 벌(Manrope, 한글 Pretendard). 제목도 500 굵기, 줄 간격 1
+  - 버튼은 거의 각지게(4px), 카드는 둥글게(16px) + 옅은 그림자
+  - 어두운 색은 먹색 #1a1a1a 하나(유틸리티 띠·전광판·마무리 띠). 상태색 3단계는 그대로
 */
 :root {
-  --bg: #eef1f5; --surface: #ffffff; --subtle: #f2f4f8; --line: rgba(20, 34, 64, 0.09); --line-strong: rgba(20, 34, 64, 0.18);
-  --ink: #142240; --ink-2: #56607a; --ink-3: #8a93a6;
-  --accent: #ffc82c; --accent-ink: #142240; --accent-soft: rgba(255, 200, 44, 0.22); --accent-strong: #b7860b; --tile: #e7ebf3;
-  --sign: #0d2463; --sign-ink: #ffffff; --sign-2: #b6c2dd;
-  --board: #0a1a47; --board-2: #0d2463; --board-ink: #f8fafc; --board-2-ink: #b6c2dd;
-  --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --bg: #ffffff; --surface: #ffffff; --subtle: #f7f7f7; --line: #e8e8e8; --line-strong: #c2c2c2;
+  --ink: #1a1a1a; --ink-2: #3d3d3d; --ink-3: #636363;
+  --accent: #024ad8; --accent-ink: #ffffff; --accent-soft: rgba(2, 74, 216, 0.08); --accent-strong: #0e3191; --tile: #e8e8e8;
+  --sign: #1a1a1a; --sign-ink: #ffffff; --sign-2: #c2c2c2;
+  --board: #1a1a1a; --board-2: #292929; --board-ink: #ffffff; --board-2-ink: #c2c2c2; --board-accent: #8fb3ff;
+  --ok: #15803d; --warn: #b45309; --bad: #b3262b;
   --ok-lit: #4ade80; --warn-lit: #fbbf24; --bad-lit: #f87171;
-  --chart: #d5dbe6; --chart-strong: #56607a;
+  --chart: #e8e8e8; --chart-strong: #3d3d3d;
+  --lift: 0 2px 8px rgba(26, 26, 26, 0.08);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a1226; --surface: #111a33; --subtle: #18223f; --line: rgba(255, 255, 255, 0.08); --line-strong: rgba(255, 255, 255, 0.16); --tile: #1d2a4d;
-    --ink: #eef1f7; --ink-2: #a9b2c7; --ink-3: #6f7a94;
-    --accent-soft: rgba(255, 200, 44, 0.16); --accent-strong: #ffc82c;
-    --sign: #0b1d4d; --sign-2: #8f9cc0;
-    --board: #08122f; --board-2: #0b1d4d;
+    --bg: #121212; --surface: #1a1a1a; --subtle: #202020; --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.22); --tile: #2a2a2a;
+    --ink: #ffffff; --ink-2: #c2c2c2; --ink-3: #9a9a9a;
+    --accent: #296ef9; --accent-soft: rgba(41, 110, 249, 0.18); --accent-strong: #c9e0fc;
+    --sign: #000000; --sign-2: #9a9a9a;
+    --board: #0a0a0a; --board-2: #161616;
     --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
-    --chart: #2a3656; --chart-strong: #a9b2c7;
+    --chart: #2e2e2e; --chart-strong: #c2c2c2;
+    --lift: 0 0 0 1px rgba(255, 255, 255, 0.08);
     color-scheme: dark;
   }
 }
@@ -42,18 +42,27 @@
   --color-accent-strong: var(--accent-strong); --color-tile: var(--tile);
   --color-sign: var(--sign); --color-sign-ink: var(--sign-ink); --color-sign-2: var(--sign-2);
   --color-board: var(--board); --color-board-2: var(--board-2); --color-board-ink: var(--board-ink); --color-board-2-ink: var(--board-2-ink);
-  --color-ok-lit: var(--ok-lit); --color-warn-lit: var(--warn-lit); --color-bad-lit: var(--bad-lit);
+  --color-board-accent: var(--board-accent); --color-ok-lit: var(--ok-lit); --color-warn-lit: var(--warn-lit); --color-bad-lit: var(--bad-lit);
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", monospace;
-  --font-sans: "Pretendard", "Pretendard Variable", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --radius-ctl: 6px; --radius-card: 8px;
 }
-html { -webkit-font-smoothing: antialiased; accent-color: var(--ink); }
+html { -webkit-font-smoothing: antialiased; accent-color: var(--accent); }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.55; word-break: keep-all; }
 ::selection { background: var(--accent-soft); }
 .num { font-variant-numeric: tabular-nums; }
+/* 제목·큰 숫자: 같은 글꼴 500 굵기, 줄 간격 1 */
+.dot, .sf { font-family: "Manrope", var(--font-sans); font-weight: 500; letter-spacing: -0.01em; }
+/* 영어 병기: 작게 회색 */
+.script { font-family: "Manrope", var(--font-sans); font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+/* 섹션 위 작은 회색 라벨 */
+.eyebrow { font-family: "Manrope", var(--font-sans); font-weight: 600; font-size: 14px; color: var(--ink-3); }
+.lift { box-shadow: var(--lift); }
+/* 버튼 글자: 600 · 0.7px 자간(이 시스템에서 자간 주는 유일한 곳) */
+.btn { font-family: "Manrope", var(--font-sans); font-weight: 600; font-size: 14px; letter-spacing: 0.7px; text-transform: uppercase; border-radius: 4px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 전광판 숫자: 고정폭 */
-.flap { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.flap { font-family: "Manrope", var(--font-sans); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 /* 누르면 살짝 줄어든다(160ms ease-out). 유틸리티가 이기도록 base 층에 둔다 */
 @layer base {
   button, [role="button"], select { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }

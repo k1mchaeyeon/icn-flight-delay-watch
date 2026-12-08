@@ -8,10 +8,10 @@ import { asset } from "@/lib/snap";
 // 카드 = 흰 바탕 + 제목 한 줄. 장식(색 막대·영어 부제) 없이 제목과 내용 사이 여백으로 나눈다
 export function Card({ title, right, children, className = "" }: { title?: ReactNode; en?: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 overflow-hidden rounded-[12px] border border-line bg-surface ${className}`}>
+    <section className={`lift min-w-0 overflow-hidden rounded-[16px] bg-surface ${className}`}>
       {(title || right) && (
         <header className="flex items-start justify-between gap-3 px-5 pt-5 text-ink md:px-6">
-          <h2 className="min-w-0 text-[17px] font-semibold leading-snug tracking-[-0.01em] [text-wrap:balance]">{title}</h2>
+          <h2 className="sf min-w-0 text-[20px] leading-tight [text-wrap:balance]">{title}</h2>
           {right && <div className="flex flex-none items-center gap-2 text-[13px] text-ink-2">{right}</div>}
         </header>
       )}
@@ -33,11 +33,12 @@ export function Answer({ q, children, sub }: { q: string; children: ReactNode; s
 
 export function KpiTile({ label, value, unit, note, tone }: { label: string; value: string; unit?: string; note?: string; tone?: Tone }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-[12px] border border-line bg-surface px-5 py-4">
+    <div className="lift flex min-w-0 flex-col gap-2 rounded-[16px] bg-surface px-5 py-5">
       <span className="text-[15px] text-ink-2">{label}</span>
-      <span className={`num text-[34px] font-bold leading-none tracking-[-0.02em] ${tone ? TONE_TEXT[tone] : "text-ink"}`}>
+      {/* 좁은 칸(모바일 2열)에서 '163,097 편'이 칸 밖으로 나가지 않게: 숫자 작게 + 단위는 줄바꿈 허용 */}
+      <span className={`num dot flex flex-wrap items-baseline gap-x-1 text-[30px] leading-none sm:text-[40px] ${tone ? TONE_TEXT[tone] : "text-ink"}`}>
         {value}
-        {unit && <small className="ml-1 text-base font-normal text-ink-2">{unit}</small>}
+        {unit && <small className="text-base font-normal text-ink-2">{unit}</small>}
       </span>
       {note && <span className="truncate text-sm text-ink-3">{note}</span>}
     </div>
@@ -60,10 +61,10 @@ export function Badge({ tone, children }: { tone?: Tone; children: ReactNode }) 
 
 export function Select({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-2">
-      {label}
+    <label className="flex items-center gap-2 text-[15px] font-medium text-ink">
+      <span className="sr-only md:not-sr-only">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}
-        className="h-11 cursor-pointer rounded-[8px] md:h-9 border border-line-strong bg-surface px-2.5 text-[15px] text-ink">
+        className="h-11 cursor-pointer rounded-[4px] border border-line-strong bg-surface px-4 text-[16px] text-ink">
         {options.map((o) => <option key={o}>{o}</option>)}
       </select>
     </label>
@@ -72,20 +73,20 @@ export function Select({ label, value, options, onChange }: { label: string; val
 
 export function TextInput({ label, value, onChange, list, placeholder }: { label: string; value: string; onChange: (v: string) => void; list?: string; placeholder?: string }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-2">
-      {label}
+    <label className="flex items-center gap-2 text-[15px] font-medium text-ink">
+      <span className="sr-only md:not-sr-only">{label}</span>
       <input value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} list={list} placeholder={placeholder} aria-label={label} autoComplete="off"
-        className="flap h-11 w-32 rounded-[8px] md:h-9 border border-sign bg-sign px-3 text-[15px] font-bold uppercase text-accent placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:text-sign-2" />
+        className="flap h-11 w-40 rounded-[4px] border border-line-strong bg-surface px-4 text-[17px] uppercase text-ink placeholder:font-sans placeholder:text-[15px] placeholder:font-normal placeholder:normal-case placeholder:text-ink-3 focus:border-ink md:w-44" />
     </label>
   );
 }
 
 export function DateInput({ label, value, min, max, onChange }: { label: string; value: string; min: string; max: string; onChange: (v: string) => void }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-2">
-      {label}
+    <label className="flex items-center gap-2 text-[15px] font-medium text-ink">
+      <span className="sr-only md:not-sr-only">{label}</span>
       <input type="date" value={value} min={min} max={max} onChange={(e) => onChange(e.target.value)} aria-label={label}
-        className="num h-11 rounded-[8px] border border-line-strong bg-surface px-2.5 text-[15px] text-ink md:h-9" />
+        className="num h-11 rounded-[4px] border border-line-strong bg-surface px-4 text-[16px] text-ink focus:border-ink" />
     </label>
   );
 }
@@ -93,7 +94,7 @@ export function DateInput({ label, value, min, max, onChange }: { label: string;
 export function Button({ children, onClick, active }: { children: ReactNode; onClick?: () => void; active?: boolean }) {
   return (
     <button onClick={onClick} aria-pressed={active}
-      className={`h-11 rounded-[8px] border px-3 text-[15px] transition-[color,background-color,border-color,transform] md:h-8 ${active ? "border-accent bg-accent text-accent-ink" : "border-line-strong bg-surface text-ink hover:bg-subtle"}`}>
+      className={`btn h-11 border px-5 transition-[color,background-color,border-color,transform] ${active ? "border-accent bg-accent text-accent-ink" : "border-accent bg-surface text-accent hover:bg-accent-soft"}`}>
       {children}
     </button>
   );
@@ -165,8 +166,8 @@ export function Src({ children }: { children: ReactNode }) {
 export function Hero({ q, value, unit, tone, children }: { q: string; value: string; unit?: string; tone?: Tone; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-1">
-      <div className={`num text-[72px] font-semibold leading-none tracking-[-0.03em] ${tone ? TONE_TEXT[tone] : "text-ink"}`}>
-        {value}<small className="ml-1 text-2xl font-medium">{unit}</small>
+      <div className={`num dot text-[80px] leading-none ${tone ? TONE_TEXT[tone] : "text-ink"}`}>
+        {value}<small className="ml-1 font-sans text-2xl font-medium">{unit}</small>
       </div>
       <div className="min-w-0 pb-1">
         <p className="text-[15px] text-ink-2">{q}</p>
@@ -203,26 +204,98 @@ const TONE_LIT: Record<Tone, string> = { ok: "text-ok-lit", warn: "text-warn-lit
 export function Verdict({ tone, label, status, value, unit, title, reason, action }: {
   tone?: Tone; label: string; status?: string; value?: string; unit?: string; title: ReactNode; reason?: ReactNode; action?: ReactNode;
 }) {
-  const lit = tone ? TONE_LIT[tone] : "text-board-2-ink";
+  const lit = tone ? TONE_TEXT[tone] : "text-accent-strong";
   return (
-    <section className="overflow-hidden rounded-[12px] bg-board text-board-ink [&_.text-bad]:text-bad-lit [&_.text-ok]:text-ok-lit [&_.text-warn]:text-warn-lit">
-
-      <div className="flex items-center justify-between gap-3 bg-board-2 px-6 py-2 md:px-8">
-        <p className="truncate text-[14px] font-semibold text-board-2-ink">{label}</p>
-        {status && <span className={`flex-none text-[13px] font-semibold ${lit}`}>{status}</span>}
+    <section className="lift overflow-hidden rounded-[16px] bg-surface px-6 py-6 text-ink md:px-8 md:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="eyebrow">{label}</p>
+        {status && <span className={`sf flex-none rounded-full bg-subtle px-3 py-1 text-[13px] ${lit}`}>{status}</span>}
       </div>
-      <div className="px-6 py-5 md:px-8 md:py-6">
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-          {value && (
-            <span className={`num text-[64px] font-bold leading-none tracking-[-0.03em] md:text-[80px] ${lit}`}>
-              {value}<small className="ml-1 font-sans text-2xl font-semibold md:text-3xl">{unit}</small>
-            </span>
-          )}
-          <span className="pb-1 text-[26px] font-bold leading-tight tracking-[-0.02em] md:text-[32px] [text-wrap:balance]">{title}</span>
-        </div>
-        {reason && <p className="mt-3 text-lg text-board-2-ink">{reason}</p>}
-        {action && <p className="mt-5 inline-flex items-center gap-2 rounded-[8px] bg-accent px-4 py-2.5 text-[17px] font-bold text-accent-ink">{action}</p>}
-      </div>
+      <h2 className="sf mt-3 text-[36px] leading-[1.05] md:text-[52px] [text-wrap:balance]">
+        {value && <span className={`num block ${lit}`}>{value}<small className="ml-1 text-[0.55em]">{unit}</small></span>}
+        <span className="block text-ink-2">{title}</span>
+      </h2>
+      {reason && <p className="mt-4 text-lg text-ink-2">{reason}</p>}
+      {action && <p className="btn mt-6 inline-flex min-h-11 items-center bg-accent px-6 py-2 text-accent-ink">{action}</p>}
     </section>
+  );
+}
+
+/** 제목: 500 굵기 · 줄 간격 1. 둘째 줄은 진회색(파랑은 버튼·쉐브론 몫) */
+export function Headline({ eyebrow, a, b, lead, right }: { eyebrow?: ReactNode; a: ReactNode; b?: ReactNode; lead?: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="min-w-0">
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h2 className="sf mt-3 text-[36px] leading-[1.05] md:text-[48px] [text-wrap:balance]">
+          <span className="block text-ink">{a}</span>
+          {b && <span className="block text-ink-2">{b}</span>}
+        </h2>
+        {lead && <p className="mt-4 max-w-[60ch] text-[18px] leading-[1.4] text-ink-2">{lead}</p>}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+/** 회색 띠(#f7f7f7): 장 구분. 위에 라벨 + 500 제목 */
+export function Band({ eyebrow, title, children, white }: { eyebrow?: ReactNode; title?: ReactNode; children: ReactNode; white?: boolean }) {
+  return (
+    <section className={`rounded-[16px] px-5 py-8 md:px-8 md:py-10 ${white ? "bg-surface" : "bg-subtle"}`}>
+      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+      {title && <h3 className="sf mt-2 text-[28px] leading-[1.05] md:text-[32px] [text-wrap:balance]">{title}</h3>}
+      <div className={eyebrow || title ? "mt-6" : ""}>{children}</div>
+    </section>
+  );
+}
+
+/** 세 칸(요금제 카드 모양): 따로 떨어진 흰 카드 + 그림자. 고른 칸만 파랑 윗선 + 파랑 숫자 + 검정 배지 */
+export type Tier = { label: string; value: string; unit?: string; note?: ReactNode; pick?: string; tone?: Tone };
+export function Tiers({ items }: { items: Tier[] }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      {items.map((t) => (
+        <div key={t.label} className={`lift flex flex-col rounded-[16px] bg-surface p-6 ${t.pick ? "border-t-[3px] border-accent" : ""}`}>
+          <span className="flex items-center justify-between gap-2">
+            <span className="sf text-[20px] text-ink">{t.label}</span>
+            {t.pick && <span className="rounded-[8px] bg-ink px-2.5 py-1 text-[13px] font-medium text-surface">{t.pick}</span>}
+          </span>
+          <span className={`num sf mt-4 text-[44px] leading-none md:text-[48px] ${t.tone ? TONE_TEXT[t.tone] : t.pick ? "text-accent" : "text-ink"}`}>
+            {t.value}{t.unit && <small className="ml-1 text-[16px] font-medium text-ink-2">{t.unit}</small>}
+          </span>
+          {t.note && <span className="mt-4 border-t border-line pt-3 text-[14px] text-ink-3">{t.note}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 제원 줄: 이름 · 값을 가는 선으로 나눈 목록 */
+export function Specs({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="mt-6 border-t border-line text-[14px]">
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+          <dt className="text-ink-3">{k}</dt><dd className="num text-right font-medium text-ink">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** 맨 위 카드: 왼쪽 회색 칸에 큰 숫자 하나(사진 자리), 오른쪽 글. 데스크톱에선 양옆에 파랑 사선(쉐브론) */
+export function HeroCard({ stat, statNote, tone, children }: { stat: ReactNode; statNote: ReactNode; tone?: Tone; children: ReactNode }) {
+  return (
+    <div className="relative lg:mx-12">
+      <span aria-hidden="true" className="absolute -left-12 bottom-8 top-8 hidden w-9 bg-accent [clip-path:polygon(55%_0,100%_0,45%_100%,0_100%)] lg:block" />
+      <span aria-hidden="true" className="absolute -right-12 bottom-8 top-8 hidden w-9 bg-accent [clip-path:polygon(55%_0,100%_0,45%_100%,0_100%)] lg:block" />
+      <div className="lift grid gap-6 rounded-[16px] bg-surface p-5 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-8 md:p-8">
+        <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[16px] bg-subtle px-6 py-8 text-center">
+          <span className={`sf num text-[72px] leading-none md:text-[96px] ${tone ? TONE_TEXT[tone] : "text-ink"}`}>{stat}</span>
+          <span className="mt-3 text-[15px] text-ink-3">{statNote}</span>
+        </div>
+        <div className="min-w-0 self-center">{children}</div>
+      </div>
+    </div>
   );
 }

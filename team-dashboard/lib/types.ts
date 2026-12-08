@@ -11,6 +11,8 @@ export type History = {
   route_cause: Cause[]; cause_all: Cause[]; jeju_month: JejuMonth[];
   airline_last?: { airline: string; last_day: string }[];
   route_arr_delay: { dep: string; arr: string; p50: number; p90: number; flights: number }[];
+  /** 마중 카드(route_arr_delay) 기간: 최근 12개월. 없으면 period 와 같음(예전 스냅샷) */
+  arr_delay_period?: { from: string; to: string };
 };
 export type Leg = {
   flight_date: string; reg_no: string; airline_name: string; flight_no: string; dep_airport: string; arr_airport: string;
@@ -35,4 +37,11 @@ export type Questions = {
   od_period: { from: string; to: string }; od: { dep: string; arr: string; flights: number; base: number; late: number }[];
   /** rds = /api/questions 로 계산한 값, 없으면 questions.json 저장본 */
   source?: "rds"; days?: number;
+  /** 회전 여유 × 출발 공항 경보(/api/questions 만, 저장본에는 없음) */
+  wx_turn?: WxTurn;
+};
+/** 회전 여유 구간 × 출발 공항 경보(출발 예정 시각, 윈드시어 포함 모든 종류) → 15분 초과 지연. in_* = 앞 편이 15분 넘게 늦게 온 편 */
+export type WxTurn = {
+  period: { from: string; to: string };
+  cells: { buf: string; warn: boolean; n: number; late: number; in_n: number; in_late: number }[];
 };

@@ -1,6 +1,6 @@
 "use client";
 
-// 예약할 때: 질문 → 답 → KPI → 시간대 차트 → 항공사·비행기 표 → 늦는 이유 → (제주행이면) 월별 결항
+// 예약할 때: 답 → KPI → [시간대·결항] → [항공사·편명] → [지연 사유] 노선(전국은 접어 둠)
 import type { Cause, History, RouteFlight, RouteHour } from "@/lib/types";
 import { CAUSE, UNKNOWN_CAUSE, hourName, late10, tenOf } from "@/lib/words";
 import { useEffect, useState } from "react";
@@ -50,7 +50,7 @@ export function BookTab({ h, dep, arr }: { h: History; dep: string; arr: string 
     <div className="flex flex-col gap-4">
       <Verdict tone="ok" label={`${dep} → ${arr} · 시간대별 지연`} value={`${hourName(best.h).replace("오전 ", "").replace("오후 ", "")}`}
         unit="" title={<>{hourName(best.h)} 비행기가 제일 덜 늦어요</>}
-        reason={`${hourName(best.h)}는 10번 중 ${tenOf(best.late, best.base)}번, ${hourName(worst.h)}는 10번 중 ${tenOf(worst.late, worst.base)}번 늦어요`}
+        reason={`${hourName(best.h)}는 ${tenOf(best.late, best.base) <= 0 ? "거의 안 늦고" : `10번 중 ${tenOf(best.late, best.base)}번`}, ${hourName(worst.h)}는 10번 중 ${tenOf(worst.late, worst.base)}번 늦어요`}
         action={`예약은 ${hourName(best.h)} 전후 비행기로`} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -60,6 +60,7 @@ export function BookTab({ h, dep, arr }: { h: History; dep: string; arr: string 
         <KpiTile label="운항 편수" value={route.flights.toLocaleString()} unit="편" />
       </div>
 
+      <Section title="시간대·결항" />
       <Card title="출발 시간대별 15분 넘게 늦게 뜬 비율">
         <BarChart
           bars={hours.map((x) => ({ key: x.h, label: `${x.h}시`, value: Math.round(1000 * rate(x)) / 10, tone: x === best ? "ok" : undefined, tip: `${x.h}시 · 10번 중 ${tenOf(x.late, x.base)}번 · ${x.flights.toLocaleString()}편` }))}
@@ -68,7 +69,9 @@ export function BookTab({ h, dep, arr }: { h: History; dep: string; arr: string 
         />
         <Src>{SRC} · {per} · {route.base.toLocaleString()}편</Src>
       </Card>
+      {arr === "제주" && <JejuCard h={h} dep={dep} />}
 
+      <Section title="항공사·편명" />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="지연이 많은 항공사">
           <div className="grid grid-cols-3 gap-3">
@@ -85,11 +88,12 @@ export function BookTab({ h, dep, arr }: { h: History; dep: string; arr: string 
         </Card>
         <Card title="자주 늦는 편명">
           <Table cols={flCols} rows={flights} rowKey={(f) => f.flight} />
-          <Src>{SRC} · 2025.1~{h.period.to.slice(0, 4)}.{+h.period.to.slice(4, 6)}</Src>
+          <Src>{SRC} · {per} · 지금 운항 중인 편명</Src>
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <Section title="지연 사유" />
+      <div className="flex flex-col gap-4">
         {causes.length > 0 && (
           <Card title={`${dep} → ${arr} 늦는 이유 · 10대 중 ${Math.round((10 * causes[0].late) / ctot)}대는 ${CAUSE[causes[0].cause_group]}`}>
             <Table cols={[
@@ -99,19 +103,28 @@ export function BookTab({ h, dep, arr }: { h: History; dep: string; arr: string 
             <Src>{SRC} · {per}</Src>
           </Card>
         )}
-        <Card title="국내선 전체 지연 사유">
+        <details className="group min-w-0 overflow-hidden rounded-[12px] border border-line bg-surface">
+          <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-5 text-[16px] font-semibold text-ink md:px-6 [&::-webkit-details-marker]:hidden">
+            국내선 전체 지연 사유
+            <span aria-hidden="true" className="text-ink-3 transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="px-5 pb-5 md:px-6">
           <Table cols={[
             { key: "r", label: "순위", width: "56px", render: (c) => <span className="text-ink-2">{c.cause_group === UNK ? "–" : all.indexOf(c) + 1}</span> },
             { key: "c", label: "이유", render: (c) => <span className={causes[0] && c.cause_group === causes[0].cause_group ? "font-semibold" : ""}>{causeName(c)}</span> },
             { key: "v", label: "늦은 비행기 100대 중", align: "right", render: (c) => `${Math.max(1, Math.round((100 * c.late) / atot))}대` },
           ]} rows={withUnknown(all.slice(0, 5), ac.unknown)} rowKey={(c) => c.cause_group} />
           <Src>{SRC} · {per}</Src>
-        </Card>
+          </div>
+        </details>
       </div>
-
-      {arr === "제주" && <JejuCard h={h} dep={dep} />}
     </div>
   );
+}
+
+/** 카드 묶음 제목 */
+function Section({ title }: { title: string }) {
+  return <h2 className="mt-4 text-[19px] font-bold tracking-[-0.01em] text-ink">{title}</h2>;
 }
 
 type JejuWeather = { source: string; total: number; kinds: { kind: string; n: number }[]; after_2023: { weather_cancel: number; note: string }; by_month?: Record<string, { total: number; top: string; top_n: number }> };

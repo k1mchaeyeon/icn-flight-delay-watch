@@ -17,3 +17,5 @@ scripts/build.sh                    # /airport 로 빌드해 ../site/airport 에
 SNAPSHOT=1 scripts/build.sh         # 저장본을 새로 받은 뒤 빌드
 BASE_PATH=/assac scripts/build.sh   # 다른 경로로 올릴 때
 ```
+
+12/8 팀 저장소 main(eab59a0, #62)까지 반영. 그 전 화면(팀 #49 기준, 12/5 저장본)은 `site/airport-v2/` 에 빌드 결과만 남겨 두었다.

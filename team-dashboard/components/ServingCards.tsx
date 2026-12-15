@@ -47,8 +47,8 @@ const SMALL_N = 30;
 function Headline({ value, label, t }: { value: string; label: string; t: Tone }) {
   return (
     <div className="mb-4 flex items-baseline gap-3">
-      <span className={`num text-[34px] font-semibold leading-none tracking-[-0.02em] ${TEXT[t]}`}>{value}</span>
-      <span className="text-[15px] leading-snug text-ink-2">{label}</span>
+      <span className={`num text-head font-semibold leading-none ${TEXT[t]}`}>{value}</span>
+      <span className="text-body leading-snug text-ink-2">{label}</span>
     </div>
   );
 }
@@ -57,18 +57,18 @@ function BarRow({ label, rate, n, of }: { label: string; rate: number; n: number
   const t = tone(rate), small = of < SMALL_N;
   return (
     <li className={`grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 py-1.5 sm:grid-cols-[4.5rem_1fr_2.75rem_4rem] ${small ? "opacity-60" : ""}`}>
-      <span className="truncate text-sm text-ink-2">{label}</span>
+      <span className="truncate text-small text-ink-2">{label}</span>
       <span className="h-2.5 overflow-hidden rounded-[2px] bg-subtle">
         <i className={`block h-full ${BAR[t]}`} style={{ width: `${Math.min(100, rate)}%` }} />
       </span>
-      <span className={`num text-right text-[15px] font-semibold ${TEXT[t]}`}>{pct(rate)}</span>
-      <span className="num hidden text-right text-[12px] text-ink-3 sm:block">{n}/{of}편</span>
+      <span className={`num text-right text-body font-semibold ${TEXT[t]}`}>{pct(rate)}</span>
+      <span className="num hidden text-right text-small text-ink-3 sm:block">{n}/{of}편</span>
     </li>
   );
 }
 
 function Status({ result, empty }: { result?: { error?: string }; empty: string }) {
-  return <p role="status" className="text-sm text-ink-2">{result?.error ?? (result ? empty : "불러오는 중")}</p>;
+  return <p role="status" className="text-small text-ink-2">{result?.error ?? (result ? empty : "불러오는 중")}</p>;
 }
 
 type Rate = { bucket_id: number; eligible_flights: number; delayed_flights: number; delay_rate_pct: number };
@@ -87,12 +87,12 @@ export function AnalysisCard({ dep, arr, metric = "previous_delay" }: {
   const hn = pick.reduce((s, r) => s + r.delayed_flights, 0), hof = pick.reduce((s, r) => s + r.eligible_flights, 0);
   const hv = hof ? (100 * hn) / hof : 0;
   return (
-    <Card title={turnaround ? "준비 시간과 후속편" : "앞 편 지연과 후속편"} right={period(result?.coverage)}>
+    <Card title={turnaround ? "준비 시간과 후속편" : "직전 운항 지연과 후속편"} right={period(result?.coverage)}>
       {!rows.length ? <Status result={result} empty="이 노선의 집계가 없어요." /> : (
         <>
           {hof > 0 && <Headline value={pct(hv)} t={tone(hv)}
-            label={turnaround ? `준비 40분 미만이면 따라 늦음 · ${hn}/${hof}편` : `앞 편이 15분 넘게 늦으면 따라 늦음 · ${hn}/${hof}편`} />}
-          <p className="mb-1 text-[12px] text-ink-3">{turnaround ? "예정 준비 시간" : "앞 편 도착"} · 후속편 지연율</p>
+            label={turnaround ? `준비 40분 미만이면 따라 늦음 · ${hn}/${hof}편` : `직전 운항이 15분 넘게 늦으면 따라 늦음 · ${hn}/${hof}편`} />}
+          <p className="mb-1 text-small text-ink-3">{turnaround ? "예정 준비 시간" : "직전 운항 도착"} · 후속편 지연율</p>
           <ul>{rows.map((r) => (
             <BarRow key={r.bucket_id} label={labels[r.bucket_id] ?? ""}
               rate={r.delay_rate_pct} n={r.delayed_flights} of={r.eligible_flights} />
@@ -105,10 +105,10 @@ export function AnalysisCard({ dep, arr, metric = "previous_delay" }: {
 }
 
 const ORIGIN: Record<string, { label: string; color: string }> = {
-  propagated: { label: "앞 편 지연이 이어짐", color: "bg-bad" },
+  propagated: { label: "직전 운항 지연이 이어짐", color: "bg-bad" },
   new_origin: { label: "이 편에서 처음 늦음", color: "bg-warn" },
   first_leg: { label: "그날 첫 편", color: "bg-chart-strong" },
-  external: { label: "국제선 앞 편", color: "bg-chart" },
+  external: { label: "국제선 직전 운항", color: "bg-chart" },
   unknown: { label: "분류 미확인", color: "bg-subtle" },
 };
 const ORDER = ["propagated", "new_origin", "first_leg", "external", "unknown"];
@@ -123,19 +123,19 @@ export function DelayOriginCard({ dep, arr }: { dep: string; arr: string }) {
   const total = rows.reduce((s, r) => s + r.delayed_flights, 0);
   const prop = rows.find((r) => r.key === "propagated")?.delayed_flights ?? 0;
   return (
-    <Card title="지연 시작 유형" right={period(result?.coverage)}>
+    <Card title="지연이 시작된 곳" right={period(result?.coverage)}>
       {!total ? <Status result={result} empty="이 노선의 지연 분류 집계가 없어요." /> : (
         <>
-          <Headline value={pct((100 * prop) / total)} t={tone((100 * prop) / total)} label={`늦은 ${total}편 중 앞 편 지연이 이어짐`} />
-          <div className="flex h-3 overflow-hidden rounded-[2px]" role="img" aria-label="지연 시작 유형 비율">
+          <Headline value={pct((100 * prop) / total)} t={tone((100 * prop) / total)} label={`늦은 ${total}편 중 직전 운항 지연이 이어짐`} />
+          <div className="flex h-3 overflow-hidden rounded-[2px]" role="img" aria-label="지연이 시작된 곳 비율">
             {rows.map((r) => <i key={r.key} className={`${ORIGIN[r.key].color} block h-full`} style={{ width: `${(100 * r.delayed_flights) / total}%` }} />)}
           </div>
           <ul className="mt-3">{rows.map((r) => (
-            <li key={r.key} className="flex items-center gap-2 py-1.5 text-sm">
+            <li key={r.key} className="flex items-center gap-2 py-1.5 text-small">
               <i className={`size-2.5 flex-none rounded-[2px] ${ORIGIN[r.key].color}`} />
               <span className="flex-1 truncate text-ink-2">{ORIGIN[r.key].label}</span>
               <span className="num font-semibold text-ink">{pct((100 * r.delayed_flights) / total)}</span>
-              <span className="num w-12 text-right text-[12px] text-ink-3">{r.delayed_flights}편</span>
+              <span className="num w-12 text-right text-small text-ink-3">{r.delayed_flights}편</span>
             </li>
           ))}</ul>
           <Src>RDS 마트 · {dep}→{arr}</Src>

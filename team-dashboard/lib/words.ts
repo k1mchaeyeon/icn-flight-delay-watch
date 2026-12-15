@@ -8,7 +8,8 @@ export const dur = (m: number) => {
 };
 export const hm = (s: string | null | undefined) => (s ? s.slice(11, 16) : "");
 export const mins = (s: string | null | undefined) => (s ? +s.slice(11, 13) * 60 + +s.slice(14, 16) : null);
-export const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(Math.round(m) % 60).padStart(2, "0")}`;
+// 자정 넘김·음수도 0~23시로 돌린다(12/10: 도착 예정이 없을 때 '-1:-23'이 나옴)
+export const clock = (m: number) => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
 export type DelayTone = "ok" | "warn" | "bad";
 export const delayTone = (m: number | null | undefined): DelayTone | undefined => (m == null ? undefined : m <= 15 ? "ok" : m <= 45 ? "warn" : "bad");
 export const delayWord = (m: number | null | undefined) => (m == null ? "기록 없음" : m <= 15 ? "제때" : `${dur(m)} 늦음`);
@@ -25,10 +26,10 @@ export const shift = (d: string, n: number) => {
 // 회항은 실제 사유라 다른 사유와 같이 순위에 넣는다.
 export const CAUSE: Record<string, string> = {
   회항: "회항해서",
-  "항공기 연결": "앞 비행기가 늦게 와서", 항공교통흐름: "하늘길이 붐벼서", "공항·출입국 절차": "공항 수속이 밀려서", 기상: "날씨 때문에",
+  "항공기 연결": "직전 운항이 늦게 와서", 항공교통흐름: "하늘길이 붐벼서", "공항·출입국 절차": "공항 수속이 밀려서", 기상: "날씨 때문에",
   "항공기 정비": "비행기 점검 때문에", "여객·화물처리": "승객·짐 처리가 늦어서", "운항·승무원": "승무원 사정으로", 지상조업: "지상 작업이 늦어서", 기타: "그 밖의 이유로",
   // v2 이름
-  "항공기·승객·화물·승무원 연결": "앞 비행기·연결이 늦어서", "항공교통흐름(ATFM)": "하늘길이 붐벼서",
+  "항공기·승객·화물·승무원 연결": "직전 운항·연결이 늦어서", "항공교통흐름(ATFM)": "하늘길이 붐벼서",
   "여객·화물 처리": "승객·짐 처리가 늦어서", "운항 기준·승무원": "승무원 사정으로",
 };
 // 사유를 확정할 수 없는 그룹(v2 미분류·코드 원문 충돌, 옛 숫자 코드만 남은 편): 분모에는 넣고 맨 아래 한 줄로만 보인다

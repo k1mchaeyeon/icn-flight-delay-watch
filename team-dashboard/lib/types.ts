@@ -3,12 +3,15 @@ export type Route = { dep: string; arr: string; flights: number; base: number; l
 export type RouteHour = { dep: string; arr: string; h: number; flights: number; base: number; late: number; avg_delay: number; p50: number; p90: number };
 export type RouteAirline = { dep: string; arr: string; airline: string; flights: number; base: number; late: number; cancelled: number; avg_delay: number };
 export type RouteFlight = { dep: string; arr: string; flight: string; airline: string; flights: number; base: number; late: number; avg_delay: number; rk: number };
+export type FlightRow = { dep: string; arr: string; flight: string; base: number; late: number; time: string };
 export type Cause = { dep?: string; arr?: string; cause_group: string; late: number };
 export type JejuMonth = { dep: string; m: number | null; flights: number; cancelled: number; cancelled_weather: number };
 export type History = {
   period: { from: string; to: string };
   routes: Route[]; route_hour: RouteHour[]; route_airline: RouteAirline[]; route_flight: RouteFlight[];
   route_cause: Cause[]; cause_all: Cause[]; jeju_month: JejuMonth[];
+  /** 마지막 달에 뜬 편명 전부: 예정 출발 시각(HH:MM)과 지연 기록. 예전 스냅샷엔 없다 */
+  flight_list?: FlightRow[];
   airline_last?: { airline: string; last_day: string }[];
   route_arr_delay: { dep: string; arr: string; p50: number; p90: number; flights: number }[];
   /** 마중 카드(route_arr_delay) 기간: 최근 12개월. 없으면 period 와 같음(예전 스냅샷) */

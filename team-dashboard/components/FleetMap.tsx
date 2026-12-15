@@ -6,28 +6,41 @@ import { useEffect, useMemo, useState } from "react";
 import MapGL, { AttributionControl, Layer, Marker, NavigationControl, Source } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Airports, Leg } from "@/lib/types";
-import { clock, mins } from "@/lib/words";
+import { clock } from "@/lib/words";
+import { airTime } from "@/lib/fleet";
 import { BoardingPass } from "@/components/BoardingPass";
 import { bearing, bez, ctrl, PlaneIcon, STYLE, type P } from "@/components/LegMap";
 
 const HINT_KEY = "jettae.mapHint";
 
-export function FleetMap({ legs, AP, onPick }: { legs: Leg[]; AP: Airports; onPick: (flightNo: string) => void }) {
+const idOf = (l: Leg) => l.flight_no + l.dep_sched_at;
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+
+/** today = 오늘 편(실시간 완료 보고가 1분마다 채워짐). 다른 날에 다시 쓰지 않도록 부르는 쪽에서 key=날짜 를 준다 */
+export function FleetMap({ legs, AP, onPick, today = false }: { legs: Leg[]; AP: Airports; onPick: (flightNo: string) => void; today?: boolean }) {
   const ko = (c: string | null) => (c ? AP[c]?.ko ?? c : "");
   const at = (c: string): P | null => (AP[c] ? [AP[c].lon, AP[c].lat] : null);
 
-  // 이륙·착륙 기록이 둘 다 있는 편만 지도에 올릴 수 있다
+  // 지난 날은 이륙·착륙 기록이 둘 다 있는 편만, 오늘은 이륙했고 아직 안 내린 편도 지도에 올린다
   const flying = useMemo(() => legs.flatMap((l) => {
-    const a = at(l.dep_airport), b = at(l.arr_airport), ta = mins(l.dep_actual_at), tb = mins(l.arr_actual_at);
-    if (!a || !b || ta == null || tb == null || tb <= ta) return [];
-    return [{ l, a, b, c: ctrl(a, b), ta, tb }];
-  }), [legs]); // eslint-disable-line react-hooks/exhaustive-deps
+    const a = at(l.dep_airport), b = at(l.arr_airport), air = airTime(l, today);
+    if (!a || !b || !air) return [];
+    return [{ l, a, b, c: ctrl(a, b), ta: air[0], tb: air[1] }];
+  }), [legs, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const t0 = flying.length ? Math.min(...flying.map((f) => f.ta)) : 6 * 60;
-  const t1 = flying.length ? Math.max(...flying.map((f) => f.tb)) : 23 * 60;
+  const last = flying.length ? Math.max(...flying.map((f) => f.tb)) : 23 * 60;
+  // 오늘은 지금까지만(뒤 시각은 아직 안 뜬 편이 빠져 실제보다 적게 보인다)
+  const [now, setNow] = useState(nowMin);
+  useEffect(() => { if (!today) return; const t = setInterval(() => setNow(nowMin()), 60000); return () => clearInterval(t); }, [today]);
+  const t1 = today ? Math.max(t0, now) : last;
 
   // 처음 시각 = 지금 시각(그날 운항 시간 안으로)
-  const [tNow, setT] = useState(() => { const d = new Date(); return Math.min(t1, Math.max(t0, d.getHours() * 60 + d.getMinutes())); });
-  const [sel, setSel] = useState<Leg | null>(null);
+  const [picked, setT] = useState<number | null>(null); // 막대로 고른 시각. 안 고르면 지금을 따라간다
+  const tNow = Math.min(t1, Math.max(t0, picked ?? now));
+  // 1분마다 편 목록이 새로 와도 열어 둔 탑승권이 닫히지 않게 편 이름으로 기억한다
+  const [selId, setSelId] = useState<string | null>(null);
+  const sel = selId ? legs.find((l) => idOf(l) === selId) ?? null : null;
+  const setSel = (l: Leg | null) => setSelId(l && idOf(l));
   // 마우스를 올린 비행기(편명 이름표), 처음 온 사람에게 '눌러 보세요' 표시(한 번 누르면 이 브라우저에서는 다시 안 띄움)
   const [hov, setHov] = useState<Leg | null>(null);
   const [nudge, setNudge] = useState(false);
@@ -44,7 +57,6 @@ export function FleetMap({ legs, AP, onPick }: { legs: Leg[]; AP: Airports; onPi
     m.addEventListener("change", on);
     return () => m.removeEventListener("change", on);
   }, []);
-  useEffect(() => { setSel(null); }, [legs]);
 
   const up = flying.filter((f) => tNow >= f.ta && tNow <= f.tb).map((f) => {
     const u = (tNow - f.ta) / (f.tb - f.ta), p = bez(f.a, f.c, f.b, u);
@@ -70,13 +82,13 @@ export function FleetMap({ legs, AP, onPick }: { legs: Leg[]; AP: Airports; onPi
           <AttributionControl compact position="bottom-right" />
           <NavigationControl position="top-right" showCompass={false} />
           <Source id="sel-route" type="geojson" data={geo}>
-            <Layer id="sel-route" type="line" paint={{ "line-color": "#024ad8", "line-width": 3 }} layout={{ "line-cap": "round" }} />
+            <Layer id="sel-route" type="line" paint={{ "line-color": "#2563eb", "line-width": 3 }} layout={{ "line-cap": "round" }} />
           </Source>
           {Object.entries(AP).map(([c, a]) => (
             <Marker key={c} longitude={a.lon} latitude={a.lat} anchor="left">
               <div className="flex items-center gap-1">
                 <span className="size-2 rounded-full bg-ink ring-2 ring-surface" />
-                <span className="text-[12px] font-semibold text-ink [text-shadow:0_0_3px_var(--surface)]">{a.ko}</span>
+                <span className="text-small font-semibold text-ink [text-shadow:0_0_3px_var(--surface)]">{a.ko}</span>
               </div>
             </Marker>
           ))}
@@ -84,8 +96,8 @@ export function FleetMap({ legs, AP, onPick }: { legs: Leg[]; AP: Airports; onPi
             <Marker key={f.l.flight_no + f.l.dep_sched_at} longitude={f.p[0]} latitude={f.p[1]} anchor="center" rotation={f.head} rotationAlignment="map"
               onClick={(e) => { e.originalEvent.stopPropagation(); open(f.l); }}>
               <button aria-label={`${f.l.flight_no} ${ko(f.l.dep_airport)}→${ko(f.l.arr_airport)} 탑승권 열기`}
-                onMouseEnter={() => setHov(f.l)} onMouseLeave={() => setHov((x) => (x === f.l ? null : x))} onFocus={() => setHov(f.l)} onBlur={() => setHov(null)}
-                className={`cursor-pointer p-1 transition hover:scale-125 ${sel === f.l ? "scale-125" : ""}`}><PlaneIcon size={24} /></button>
+                onPointerEnter={(e) => { if (e.pointerType === "mouse") setHov(f.l); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHov((x) => (x === f.l ? null : x)); }}
+                className={`grid size-11 cursor-pointer touch-manipulation place-items-center transition hover:scale-125 ${sel === f.l ? "scale-125" : ""}`}><PlaneIcon size={24} /></button>
             </Marker>
           ))}
           {hint && (
@@ -97,30 +109,30 @@ export function FleetMap({ legs, AP, onPick }: { legs: Leg[]; AP: Airports; onPi
             const f = (h ?? hint)!;
             return (
               <Marker longitude={f.p[0]} latitude={f.p[1]} anchor="bottom" offset={[0, -18]} style={{ pointerEvents: "none" }}>
-                <span className="num block whitespace-nowrap rounded-[6px] bg-sign px-2.5 py-1 text-[13px] font-semibold text-sign-ink shadow-md">
+                <span className="num block whitespace-nowrap rounded-[6px] bg-sign px-2.5 py-1 text-small font-semibold text-sign-ink shadow-md">
                   {h ? <>{f.l.flight_no} <span className="font-normal text-sign-2">{ko(f.l.dep_airport)} → {ko(f.l.arr_airport)}</span></> : "눌러서 탑승권 보기"}
                 </span>
               </Marker>
             );
           })()}
         </MapGL>
-        <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-70px)] rounded-[6px] border border-line bg-surface/90 px-3 py-1.5 text-[15px] backdrop-blur-sm">
-          <span className="mb-1 block w-fit rounded-full bg-sign px-2 py-0.5 text-[12px] font-semibold text-accent">과거 운항 재생 (실시간 아님)</span>
-          <span className="num font-semibold">{clock(tNow)}</span> <span className="text-ink-2">그 시각 떠 있던 비행기 {up.length}대</span>
+        <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-70px)] rounded-[6px] border border-line bg-surface/90 px-3 py-1.5 text-body backdrop-blur-sm">
+          <span className="mb-1 block w-fit rounded-full bg-sign px-2 py-0.5 text-small font-semibold text-board-accent">{today ? "오늘 운항 · 시각표로 그린 위치" : "과거 운항 재생"}</span>
+          <span className="num font-semibold">{clock(tNow)}</span> <span className="text-ink-2">{today && tNow === t1 ? "지금 떠 있는" : "그 시각 떠 있던"} 비행기 {up.length}대</span>
         </div>
         {sel && (
           <div className="absolute inset-x-3 bottom-3 top-3 z-10 flex flex-col gap-2 overflow-y-auto sm:right-auto sm:w-[360px]">
             <BoardingPass r={sel} ko={ko} compact onClose={() => setSel(null)} />
-            <button onClick={() => onPick(sel.flight_no)} className="h-11 rounded-[8px] bg-accent px-3 text-[16px] font-bold text-accent-ink hover:opacity-90">
+            <button onClick={() => onPick(sel.flight_no)} className="h-11 rounded-[8px] bg-accent px-3 text-body font-bold text-accent-ink hover:opacity-90">
               {sel.flight_no} 출발 정보 보기
             </button>
           </div>
         )}
       </div>
-      <div className="mt-2 flex items-center gap-3 text-sm text-ink-3">
+      <div className="mt-2 flex items-center gap-3 text-small text-ink-3">
         <span className="flex-none text-ink-2">시각 바꾸기</span>
         <span className="num">{clock(t0)}</span>
-        <input type="range" min={t0} max={t1} value={tNow} onChange={(e) => setT(+e.target.value)} aria-label="시각 바꿔 보기" className="h-11 flex-1 md:h-auto" />
+        <input type="range" min={t0} max={t1} value={tNow} onChange={(e) => setT(+e.target.value >= t1 ? null : +e.target.value)} aria-label="시각 바꿔 보기" className="h-11 flex-1 md:h-auto" />
         <span className="num">{clock(t1)}</span>
       </div>
     </div>

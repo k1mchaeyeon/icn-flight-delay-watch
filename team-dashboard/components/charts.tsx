@@ -2,7 +2,7 @@
 
 // 막대그래프 하나로 두 차트(시간대별 지연률, 월별 결항률)를 그린다.
 // 회색 막대 + 강조는 의미 있는 1~2개(제일 덜/제일 많이), y축 눈금·범례·마우스 올리면 수치
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type Bar = { key: string | number; label: string; value: number; tip: string; tone?: "ok" | "bad" | "accent"; sub?: string; icon?: WxIcon };
 export type WxIcon = "wind" | "snow" | "typhoon" | "fog" | "rain" | "storm";
@@ -26,7 +26,7 @@ export function BarChart({ bars, unit = "%", height = 280, tickEvery: tickEveryI
   }, []);
   const hasSub = bars.some((b) => b.sub);
   const hasIcon = bars.some((b) => b.icon);
-  const H = height, pl = 48, pr = 8, pt = (showValues ? 22 : 12) + (hasIcon ? 22 : 0), pb = hasSub ? 48 : 32;
+  const H = height, pl = 48, pr = 8, pt = (showValues ? 22 : 12) + (hasIcon ? 30 : 0), pb = hasSub ? 48 : 32;
   const raw = Math.max(...bars.map((b) => b.value), 0);
   const step = niceStep(raw / 4);
   const max = maxIn ?? Math.max(step, Math.ceil(raw / step) * step);
@@ -54,20 +54,20 @@ export function BarChart({ bars, unit = "%", height = 280, tickEvery: tickEveryI
               <path d={roundTop(x, top, w, H - pb - top, Math.min(3, w / 2))} fill={fill} />
               {i % tickEvery === 0 && <text x={x + w / 2} y={hasSub ? H - 26 : H - 10} textAnchor="middle" fontSize={13} fill="var(--ink-3)">{b.label}</text>}
               {b.sub && <text x={x + w / 2} y={H - 8} textAnchor="middle" fontSize={12} fill="var(--ink-3)" className="num">{b.sub}</text>}
-              {b.icon && <WxGlyph kind={b.icon} x={x + w / 2} y={top - (showValues ? 22 : 6) - 9} />}
+              {b.icon && <WxGlyph kind={b.icon} x={x + w / 2} y={top - (showValues ? 22 : 6) - 14} />}
               {showValues && <text x={x + w / 2} y={top - 6} textAnchor="middle" fontSize={14} fontWeight={600} fill="var(--ink)" className="num">{fmtV(b.value)}{unit}</text>}
             </g>
           );
         })}
       </svg>
       {hover != null && (
-        <div className="pointer-events-none absolute top-1 rounded-[6px] border border-line bg-surface px-2 py-1 text-sm text-ink shadow-none"
+        <div className="pointer-events-none absolute top-1 rounded-[6px] border border-line bg-surface px-2 py-1 text-small text-ink shadow-none"
           style={{ left: `${((pl + (hover + 0.5) * bw) / W) * 100}%`, transform: "translateX(-50%)" }}>
           {bars[hover].tip}
         </div>
       )}
       {legend && (
-        <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink-2">
+        <div className="mt-2 flex flex-wrap gap-4 text-small text-ink-2">
           {legend.map((l) => <span key={l.label} className="inline-flex items-center gap-1.5"><i className="size-2 rounded-[2px]" style={{ background: FILL[l.tone] }} />{l.label}</span>)}
         </div>
       )}
@@ -89,15 +89,41 @@ function roundTop(x: number, y: number, w: number, h: number, r: number) {
   return `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`;
 }
 
-// 날씨 선 아이콘(16px, 옅은 회색). 막대 위에 그 달의 주된 날씨 결항 원인을 표시
+// 날씨 아이콘: 막대 위에 그 달의 주된 날씨 결항 원인. 선 아이콘이 작고 흐려 알아보기 어렵다는 의견(12/10)으로 그림 문자 20px로 바꿈
+export const WX_EMOJI: Record<WxIcon, string> = { wind: "💨", snow: "❄️", typhoon: "🌀", fog: "🌫️", rain: "🌧️", storm: "⛈️" };
 function WxGlyph({ kind, x, y }: { kind: WxIcon; x: number; y: number }) {
-  const d: Record<WxIcon, string> = {
-    wind: "M2 5h8a2 2 0 1 0-2-2 M2 8h11a2 2 0 1 1-2 2 M2 11h6",
-    snow: "M8 1v14 M2 4.5l12 7 M2 11.5l12-7 M6 2.5l2 1.5 2-1.5 M6 13.5l2-1.5 2 1.5",
-    typhoon: "M13 4c-2-2.5-6.5-2.5-8.5 0S2 10 4 12 M3 12c2 2.5 6.5 2.5 8.5 0S14 6 12 4 M8 8m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
-    fog: "M2 5h12 M1 8h14 M3 11h10",
-    rain: "M4 9a3 3 0 0 1 1-5.8A4 4 0 0 1 13 5a2.5 2.5 0 0 1 0 4H4 M5 11l-1 3 M9 11l-1 3 M13 11l-1 3",
-    storm: "M4 9a3 3 0 0 1 1-5.8A4 4 0 0 1 13 5a2.5 2.5 0 0 1 0 4H4 M9 9l-2 3h3l-2 3",
-  };
-  return <path d={d[kind]} transform={`translate(${x - 8},${y - 8})`} fill="none" stroke="var(--ink-3)" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />;
+  return <text x={x} y={y + 7} textAnchor="middle" fontSize={20}>{WX_EMOJI[kind]}</text>;
+}
+
+/** 도넛(QuickSight Donut chart): 가장 큰 조각만 빨강, 나머지는 회색 단계, '확인 안 됨'은 옅게. 가운데 = 가장 큰 조각 비율 */
+export function Donut({ parts, center, size = 168 }: { parts: { key: string; label: ReactNode; value: number; muted?: boolean }[]; center?: ReactNode; size?: number }) {
+  const total = parts.reduce((s, p) => s + p.value, 0) || 1;
+  const r = 40, C = 2 * Math.PI * r;
+  const greys = [1, 0.62, 0.38, 0.22];
+  let g = 0, acc = 0;
+  const segs = parts.map((p, i) => {
+    const color = p.muted ? "var(--chart)" : i === 0 ? "var(--bad)" : "var(--ink-3)";
+    const opacity = p.muted || i === 0 ? 1 : greys[Math.min(g++, greys.length - 1)];
+    const len = (p.value / total) * C, off = acc; acc += len;
+    return { ...p, color, opacity, len, off, pct: Math.round((100 * p.value) / total) };
+  });
+  return (
+    <div className="flex flex-wrap items-center gap-6">
+      <div className="relative flex-none" style={{ width: size, height: size }}>
+        <svg viewBox="0 0 100 100" width={size} height={size} className="-rotate-90" role="img" aria-label={segs.map((s) => `${typeof s.label === "string" ? s.label : s.key} ${s.pct}%`).join(", ")}>
+          {segs.map((s) => <circle key={s.key} cx="50" cy="50" r={r} fill="none" stroke={s.color} strokeOpacity={s.opacity} strokeWidth="16" strokeDasharray={`${Math.max(0, s.len - 0.6)} ${C}`} strokeDashoffset={-s.off}><title>{`${s.pct}%`}</title></circle>)}
+        </svg>
+        {center && <div className="absolute inset-0 grid place-items-center text-center">{center}</div>}
+      </div>
+      <ul className="flex min-w-0 flex-1 flex-col gap-2 text-body">
+        {segs.map((s, i) => (
+          <li key={s.key} className="flex items-center gap-2">
+            <i className="size-3 flex-none rounded-[3px]" style={{ background: s.color, opacity: s.opacity }} />
+            <span className={`min-w-0 flex-1 truncate ${i === 0 && !s.muted ? "font-semibold text-ink" : s.muted ? "text-ink-3" : "text-ink-2"}`}>{s.label}</span>
+            <span className="num text-ink-2">{s.pct}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }

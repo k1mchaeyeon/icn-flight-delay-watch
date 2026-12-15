@@ -1,18 +1,20 @@
 "use client";
 
 // 앱 셸: 먹색 유틸리티 띠(분석 링크) + 위 메뉴(여정 4단계) + 헤더(제목 + 필터 한 줄) + 본문(화면 폭 가득, 넓은 화면에서 양옆 여백 없이) + 먹색 마무리 띠
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, asset, SNAP } from "@/lib/snap";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Airports, History, Leg, Questions, Satellite } from "@/lib/types";
 import { dayLabel, hm, iso, shift, ymd } from "@/lib/words";
 import { isHistory } from "@/lib/historyValid";
 import { pickHistory } from "@/lib/historyPick";
-import { api, asset } from "@/lib/snap";
 import { setWxImpact, withDemoWarning } from "@/lib/weather";
+import { mergeActuals, type Actual } from "@/lib/todayActuals";
+import { todayKst } from "@/lib/live";
+import { firstDay } from "@/lib/flightDay";
 import { Card, DateInput, Select, Src, TextInput } from "@/components/ui";
 import { FleetMap } from "@/components/FleetMap";
 import { Logo } from "@/components/Logo";
 import { BookTab } from "@/components/BookTab";
-import { AnalysisCard, DelayOriginCard } from "@/components/ServingCards";
 import { AirportTab, ArriveTab, LeaveTab } from "@/components/FlightTabs";
 import { BlamePage, ChainBreakPage, OriginPage } from "@/components/QuestionPages";
 
@@ -24,9 +26,9 @@ const STEPS = [
 ] as const;
 // 분석(한 주제 = 한 페이지)
 const QSTEPS = [
-  { id: "q-chain", label: "지연 전파", en: "Knock-on delays" },
-  { id: "q-blame", label: "앞 비행기 영향", en: "Late inbound aircraft" },
-  { id: "q-origin", label: "지연 시작 공항", en: "Where delays start" },
+  { id: "q-chain", label: "연쇄 지연", en: "Knock-on delays" },
+  { id: "q-blame", label: "직전 운항 탓", en: "Late inbound aircraft" },
+  { id: "q-origin", label: "연쇄 지연 출발점", en: "Where knock-on delays start" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"] | (typeof QSTEPS)[number]["id"];
 const ALL = [...STEPS, ...QSTEPS];
@@ -40,8 +42,7 @@ const getJson = async <T,>(url: string): Promise<T> => {
   if (!r.ok) throw new Error(`${url} ${r.status}`);
   return r.json();
 };
-const isFull = (rows: Leg[]) => rows.filter((r) => r.dep_actual_at).length > rows.length * 0.8;
-// 처음 받을 날: 기본 비행일(출발 기록이 다 찬 가장 최근 날) + 그 전날 + 지난주 같은 요일, 주소에 날짜가 있으면 그날도
+// 처음 받을 날: 기본 비행일(주소에 있는 날, 없으면 오늘) + 그 전날 + 지난주 같은 요일
 async function loadRotation(src: RotSrc, want: string | null) {
   const days = src === "api" ? (await getJson<{ days: string[] }>(api("/api/rotation"))).days : await getJson<string[]>(asset("/data/days.json"));
   if (!days.length) throw new Error("no rotation days");
@@ -51,11 +52,8 @@ async function loadRotation(src: RotSrc, want: string | null) {
     const rows = await Promise.all(todo.map((d) => getJson<Leg[]>(rotUrl(src, d))));
     todo.forEach((d, i) => { rot[d] = rows[i]; });
   };
-  const last = days[days.length - 1], prev = days[days.length - 2];
-  await fetchDays([last, ...(prev ? [prev] : []), ...(want ? [want] : [])]);
-  const full = [last, prev].find((d) => d && rot[d] && isFull(rot[d])) ?? last;
-  const day = want && rot[want] ? want : full;
-  await fetchDays([shift(day, -1), shift(day, -7)]);
+  const day = firstDay(days, src, want, todayKst());
+  await fetchDays([day, shift(day, -1), shift(day, -7)]);
   return { src, days, rot, day };
 }
 const RECENT_KEY = "jettae.recent";
@@ -88,6 +86,7 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
   const [arrPick, setArr] = useState(h.routes[0].arr);
   const arr = arrs.includes(arrPick) ? arrPick : arrs[0];
   const deps = useMemo(() => [...new Set(h.routes.map((r) => r.dep))], [h]);
+  const onRoute = useCallback((d: string, a: string) => { setDep(d); setArr(a); }, []);
 
   // 비행기별 기록(회전 테이블)은 화면에서 받아 온다
   const [AP, setAP] = useState<Airports | null>(null);
@@ -113,6 +112,7 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
     });
   }, []);
   const isQ = step.startsWith("q-");
+  const box = step === "leave" ? "" : "mx-auto w-full max-w-[1440px]";
   const [day, setDay] = useState("");
   const [fno, setFno] = useState("");
   const [rotSrc, setRotSrc] = useState<RotSrc>("api");
@@ -129,7 +129,7 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
         return loadRotation("static", want);
       });
       const [ap, { src, days, rot, day: d0 }, sat] = await Promise.all([fetch(asset("/data/airports.json")).then((r) => r.json()), rotation, fetch(asset("/data/satellite.json")).then((r) => r.json()).catch(() => null)]);
-      // 기본 비행일 = 출발 기록이 다 찬 가장 최근 날. 편명은 비워 둬서 처음엔 지도에 전체 비행기를 띄운다
+      // 기본 비행일 = 오늘(lib/flightDay.ts). 편명은 비워 둬서 처음엔 지도에 전체 비행기를 띄운다
       setAP(ap); setRotSrc(src); setDays(days); setRot(rot); setSat(sat); setDay(d0);
       if (f) setFno(f.toUpperCase());
       setWxDemo(u.get("wxdemo") === "1");
@@ -138,10 +138,22 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
     })();
   }, []);
   const [ready, setReady] = useState(false);
+  // 오늘 편: 스냅샷엔 실적이 없으니 실시간 완료 보고(/api/live/actuals, 60초마다)로 출발·도착을 채운다. 꺼져 있거나(404) 실패하면 스냅샷 그대로
+  const [acts, setActs] = useState<{ date: string; actuals: Actual[] } | null>(null);
+  const hasToday = !!rotRaw[todayKst()];
+  useEffect(() => {
+    if (SNAP || !hasToday) return;
+    let stop = false;
+    const load = () => fetch("/api/live/actuals").then((r) => (r.ok ? r.json() : null)).then((x) => { if (!stop && x?.actuals) setActs(x); }).catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    return () => { stop = true; clearInterval(t); };
+  }, [hasToday]);
   const ROT = useMemo(() => {
-    const picked = wxDemo && day ? rotRaw[day]?.find((x) => x.flight_no === fno) : undefined;
-    return picked ? { ...rotRaw, [day]: withDemoWarning(rotRaw[day], picked) } : rotRaw;
-  }, [rotRaw, wxDemo, day, fno]);
+    const merged = acts && rotRaw[acts.date] ? { ...rotRaw, [acts.date]: mergeActuals(rotRaw[acts.date], acts.actuals) } : rotRaw;
+    const picked = wxDemo && day ? merged[day]?.find((x) => x.flight_no === fno) : undefined;
+    return picked ? { ...merged, [day]: withDemoWarning(merged[day], picked) } : merged;
+  }, [rotRaw, acts, wxDemo, day, fno]);
   const cur = day && ROT[day] ? ROT[day].find((x) => x.flight_no === fno) ?? null : null;
 
   // 지금 보는 탭·편·날짜를 주소에 담아 둔다(새로 고침·공유해도 그대로)
@@ -192,7 +204,7 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
   const fetchDay = (d: string) =>
     getJson<Leg[]>(rotUrl(rotSrc, d)).then((rows) => { setRot((prev) => (prev[d] ? prev : { ...prev, [d]: rows })); return rows; });
   const goDay = async (d: string, f?: string) => {
-    if (!DAYS.includes(d)) return;
+    if (!DAYS.includes(d)) { if (d === todayKst()) { setDayError(null); setDay(d); } return; } // 오늘 편이 아직 안 올라왔으면 준비 중 안내
     setDayError(null);
     const extra = [shift(d, -1), shift(d, -7)].filter((x) => DAYS.includes(x) && !rotRaw[x]);
     extra.forEach((x) => fetchDay(x).catch((e: Error) => console.error("비교용 회전 기록을 못 받음:", e.message)));
@@ -212,54 +224,54 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
 
   return (
     <div className="min-h-screen">
-      {/* 먹색 유틸리티 띠: 서비스 설명 + 질문별 분석 링크(지금 보는 곳 = 밑줄) */}
-      <div className="bg-sign text-sign-ink">
-        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-6 px-4 text-[14px] md:px-6">
-          <span className="hidden text-white/75 sm:inline">국내선 지연 정보</span>
-          <nav aria-label="질문별 분석" className="flex flex-wrap items-center">
-            <span className="mr-2 text-white/60">더 깊이 보기</span>
-            {QSTEPS.map((s) => (
-              <button key={s.id} onClick={() => setStep(s.id)} aria-current={step === s.id ? "page" : undefined}
-                className={`h-11 px-2 md:h-9 ${step === s.id ? "text-white underline decoration-2 underline-offset-[6px]" : "text-white/80 hover:text-white"}`}>{s.label}</button>
-            ))}
-          </nav>
-        </div>
-      </div>
-      {/* 위 메뉴: 로고 + 여정 4단계. 지금 있는 곳 = 파랑 밑줄 2px */}
-      <div className="border-b border-line bg-surface">
-        <div className="flex flex-wrap items-center gap-x-10 px-4 md:h-16 md:flex-nowrap md:px-6">
-          <div className="flex h-14 items-center"><Logo /></div>
-          <nav aria-label="여행 단계" className="-mx-2 flex w-[calc(100%+16px)] overflow-x-auto md:w-auto">
+      {/* 위 메뉴 한 줄: 왼쪽 로고 · 여정 4단계 탭 · 오른쪽 '분석' 메뉴(질문별 분석 3쪽). 폰에선 로고 글씨를 숨기고 같은 줄에 둔다 */}
+      <div className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="flex h-14 items-center gap-2 px-3 md:h-16 md:gap-8 md:px-6">
+          <button onClick={() => setStep("book")} aria-label="제때 처음으로" className="flex-none"><Logo /></button>
+          <nav aria-label="여행 단계" className="flex min-w-0 flex-1 overflow-x-auto md:flex-none">
             {STEPS.map((s) => <NavItem key={s.id} id={s.id} label={s.label} on={step === s.id} go={() => setStep(s.id)} />)}
           </nav>
+          <NowClock className="ml-auto hidden md:flex" />
+          <details className="group relative ml-auto flex-none md:ml-0">
+            <summary className={`flex h-10 cursor-pointer list-none items-center gap-1 rounded-[8px] px-2.5 text-small font-medium md:px-3 [&::-webkit-details-marker]:hidden ${isQ ? "bg-accent-soft text-accent" : "text-ink-2 hover:bg-subtle"}`}>
+              분석<span aria-hidden="true" className="transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="lift absolute right-0 top-11 z-30 w-52 rounded-[12px] border border-line bg-surface p-1.5">
+              {QSTEPS.map((s) => (
+                <button key={s.id} onClick={(e) => { setStep(s.id); (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; }} aria-current={step === s.id ? "page" : undefined}
+                  className={`block w-full rounded-[8px] px-3 py-2.5 text-left text-body ${step === s.id ? "bg-accent-soft font-semibold text-accent" : "text-ink hover:bg-subtle"}`}>{s.label}</button>
+              ))}
+            </div>
+          </details>
         </div>
       </div>
 
       <div className="min-w-0">
-        <header className="z-10 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur md:sticky md:top-0 md:px-6">
+        <header className="border-b border-line bg-surface px-4 py-4 md:px-6">
+          {/* 출발 전(전광판+지도)만 화면 끝까지 넓히고, 나머지 단계는 1440px 안에 둔다(넓은 화면에서 카드·표가 길게 늘어지지 않게, 12/8) */}
           {/* 위 줄 = 페이지 제목·요약, 아래 줄 = 고르는 칸(왼쪽부터 크게). 오른쪽 구석에 두면 잘 안 보인다는 의견(12/8)으로 옮김 */}
-          <div className="flex min-w-0 items-center gap-3">
-            {/* 제목: 한국어 + 영어 병기(작게 회색) */}
-            <div className="min-w-0">
-              <h1 className="sf flex flex-wrap items-baseline gap-x-3 text-[28px] leading-none">
-                {meta.label}
-                <span className="script text-[16px]">{meta.en}</span>
-              </h1>
-              <p className="num mt-2 truncate text-sm text-ink-3">
-                {isQ ? `국내선 전체 · 회전 테이블 기준${Q ? ` · ${dayLabel(Q.period.from)}~${dayLabel(Q.period.to)}` : ""}`
+          <div className={`flex min-w-0 items-center gap-3 ${box}`}>
+            <div className="min-w-0 flex-1">
+              {/* 폰에선 위 메뉴 줄에 자리가 없어 시계를 제목 줄 오른쪽에 둔다 */}
+              <div className="flex items-center justify-between gap-3">
+                <h1 className="sf text-title leading-none">{meta.label}</h1>
+                <NowClock className="flex md:hidden" />
+              </div>
+              <p className="num mt-2 truncate text-small text-ink-3">
+                {isQ ? `국내선 전체${Q ? ` · 분석 기간 ${dayLabel(Q.period.from)}~${dayLabel(Q.period.to)}${Q.days ? ` · ${Q.days}일` : ""}` : ""}`
                   : step === "book" ? `${dep} → ${arr} 노선의 지난 운항 기록`
-                  : cur ? `${cur.flight_no} · ${ko(cur.dep_airport)} → ${ko(cur.arr_airport)} · ${dayLabel(day)} ${hm(cur.dep_sched_at)} 출발 예정` : "편명과 비행일을 골라 주세요"}
+                  : cur ? `${cur.flight_no} · ${ko(cur.dep_airport)} → ${ko(cur.arr_airport)} · ${dayLabel(day)} ${hm(cur.dep_sched_at)} ${cur.dep_actual_at ? "출발" : "출발 예정"}` : "편명과 비행일을 골라 주세요"}
               </p>
             </div>
           </div>
           {!isQ && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 ${box}`}>
               {step === "book" ? (
                 <>
                   <Select label="출발" value={dep} options={deps} onChange={setDep} />
                   {h.routes.some((r) => r.dep === arr && r.arr === dep)
                     ? <button onClick={() => { setDep(arr); setArr(dep); }} aria-label="출발·도착 바꾸기" title="출발·도착 바꾸기"
-                        className="grid size-11 place-items-center rounded-full border border-line-strong text-[18px] text-ink-2 hover:bg-subtle hover:text-ink">⇄</button>
+                        className="grid size-11 place-items-center rounded-full border border-line-strong text-sub text-ink-2 hover:bg-subtle hover:text-ink">⇄</button>
                     : <span aria-hidden="true" className="text-ink-3">→</span>}
                   <Select label="도착" value={arr} options={arrs} onChange={setArr} />
                 </>
@@ -267,13 +279,14 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
                 <>
                   <TextInput label="편명" value={fno} onChange={setFno} list="fnos" placeholder="편명 예) KE1626" />
                   <datalist id="fnos">{flightNos.map((f) => <option key={f} value={f} />)}</datalist>
-                  {DAYS.length > 0 && <DateInput label="비행일" value={iso(day)} min={iso(DAYS[0])} max={iso(DAYS[DAYS.length - 1])} onChange={(v) => goDay(ymd(v))} />}
+                  {DAYS.length > 0 && <DateInput label="비행일" value={iso(day)} min={iso(DAYS[0])} max={iso(rotSrc === "api" ? [DAYS[DAYS.length - 1], todayKst()].sort()[1] : DAYS[DAYS.length - 1])} onChange={(v) => goDay(ymd(v))} />}
+                  {DAYS.length > 0 && DAYS[DAYS.length - 1] === todayKst() && <span className="text-small text-ink-3">내일 날짜는 내일 새벽 3시부터 고를 수 있어요</span>}
                   {fno && <button onClick={() => setFno("")} className="btn h-11 border border-ink px-5 text-ink hover:bg-subtle">{step === "leave" ? "다른 비행기 찾기" : "편명 지우기"}</button>}
                   {cur && <button onClick={share} className="btn h-11 border border-ink px-5 text-ink hover:bg-subtle">{copied ? "링크 복사됨" : "공유"}</button>}
-                  {dayLoading && <span role="status" className="text-sm text-ink-3">{dayLabel(dayLoading)} 기록을 불러오는 중…</span>}
-                  {dayError && !dayLoading && <span role="alert" className="text-sm text-ink-2">{dayLabel(dayError)} 기록을 불러오지 못했어요</span>}
+                  {dayLoading && <span role="status" className="text-small text-ink-3">{dayLabel(dayLoading)} 기록을 불러오는 중…</span>}
+                  {dayError && !dayLoading && <span role="alert" className="text-small text-ink-2">{dayLabel(dayError)} 기록을 불러오지 못했어요</span>}
                   {recent.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-sm md:border-l md:border-line md:pl-3">
+                    <div className="flex flex-wrap items-center gap-1.5 text-small md:border-l md:border-line md:pl-3">
                       <span className="text-ink-3">최근 본 편</span>
                       {recent.map((f) => (
                         <button key={f} onClick={() => setFno(f)} aria-pressed={f === fno}
@@ -288,35 +301,27 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
         </header>
 
         <main className="p-4 md:p-6">
+          <div className={box}>
           {step === "q-chain" && Q && <ChainBreakPage q={Q} />}
           {step === "q-blame" && Q && <BlamePage q={Q} AP={AP} />}
           {step === "q-origin" && Q && <OriginPage q={Q} AP={AP} />}
           {isQ && !Q && <p className="text-ink-2">질문별 분석 자료를 불러오는 중이에요</p>}
           {step === "book" && (
             <div className="space-y-4">
-              <BookTab h={h} dep={dep} arr={arr} />
-              {/* RDS 마트 조회 카드(서버 /api/analysis). 정적 미리보기에서는 API가 없어 숨긴다 */}
-              {/* 노선 목록은 한글 공항 이름이라, API에는 airports.json으로 바꾼 공항 코드(GMP 등)를 넘긴다 */}
-              {depCode && arrCode && (
-                <details className="group rounded-[12px] border border-line bg-surface">
-                  <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-5 text-[16px] font-semibold text-ink md:px-6 [&::-webkit-details-marker]:hidden">
-                    <span>최근 30일 회전 분석</span>
-                    <span aria-hidden="true" className="text-ink-3 transition-transform group-open:rotate-180">▾</span>
-                  </summary>
-                  <div className="grid gap-4 p-4 pt-0 xl:grid-cols-3">
-                    <AnalysisCard dep={depCode} arr={arrCode} />
-                    <AnalysisCard dep={depCode} arr={arrCode} metric="turnaround" />
-                    <DelayOriginCard dep={depCode} arr={arrCode} />
-                  </div>
-                </details>
-              )}
+              <BookTab h={h} dep={dep} arr={arr} depCode={depCode} arrCode={arrCode} onRoute={onRoute} />
             </div>
           )}
           {!isQ && step !== "book" && !AP && <p className="text-ink-2">비행기별 기록을 불러오는 중이에요</p>}
           {/* 편명이 없거나 아직 다 안 넣었을 때: '내 비행기 찾기' 안내(출발 전 탭은 전체 비행기 지도까지) */}
-          {!isQ && step !== "book" && AP && !cur && (
+          {!isQ && step !== "book" && AP && !cur && !DAYS.includes(day) && (
+            <Card title="오늘 운항편 준비 중">
+              <p role="status" className="text-body text-ink-2">오늘 운항편은 매일 새벽 3시쯤 올라와요. 그 전에는 지난 날짜를 볼 수 있어요.</p>
+              <button onClick={() => goDay(DAYS[DAYS.length - 1])} className="btn mt-4 h-11 border border-ink px-5 text-ink hover:bg-subtle">{dayLabel(DAYS[DAYS.length - 1])} 보기</button>
+            </Card>
+          )}
+          {!isQ && step !== "book" && AP && !cur && DAYS.includes(day) && (
             <FindFlight fno={fno} day={day} legs={ROT[day] ?? []} ko={ko} pick={setFno} map={step === "leave"} goLeave={() => setStep("leave")}>
-              <FleetMap legs={ROT[day] ?? []} AP={AP} onPick={setFno} />
+              <FleetMap key={day} legs={ROT[day] ?? []} AP={AP} onPick={setFno} today={day === todayKst()} />
               <Src>한국공항공사 API · {dayLabel(day)}</Src>
             </FindFlight>
           )}
@@ -327,24 +332,22 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
               {step === "arrive" && <ArriveTab h={h} AP={AP} ROT={ROT} DAYS={DAYS} day={day} cur={cur} goDay={goDay} SAT={SAT} />}
             </>
           )}
+          </div>
         </main>
 
-        {/* 먹색 마무리 띠: 다른 단계로 가는 알약 탭 + 데이터 기준 */}
-        <section aria-label="다른 단계" className="mt-10 bg-sign px-4 py-14 text-sign-ink md:px-6 md:py-16">
-          <div>
-            <h2 className="sf text-[32px] leading-none md:text-[40px]">다른 단계</h2>
-            <div className="mt-8 flex flex-wrap gap-2">
-              {[...STEPS, ...QSTEPS].map((s) => (
-                <button key={s.id} onClick={() => { setStep(s.id); window.scrollTo({ top: 0 }); }} aria-current={step === s.id ? "page" : undefined}
-                  className={`h-11 rounded-full px-5 text-[16px] font-medium ${step === s.id ? "bg-white text-[#1a1a1a]" : "border border-white/40 text-white hover:bg-white/10"}`}>{s.label}</button>
-              ))}
-            </div>
-            <p className="num mt-10 text-[13px] leading-5 text-white/60">
-              운항 기록 {h.period.from.slice(0, 4)}.{+h.period.from.slice(4, 6)}~{h.period.to.slice(0, 4)}.{+h.period.to.slice(4, 6)}
-              {DAYS.length > 0 && <> · 비행기별 기록 {dayLabel(DAYS[0])}~{dayLabel(DAYS[DAYS.length - 1])}</>}
-              <> · 저장본 {savedAt} 기준</>
-            </p>
+        {/* 마무리 띠: 다른 단계로 가는 알약 탭 + 데이터 기준(작게) */}
+        <section aria-label="다른 단계" className="mt-10 border-t border-line bg-surface px-4 py-8 md:px-6">
+          <div className="flex flex-wrap gap-2">
+            {[...STEPS, ...QSTEPS].map((s) => (
+              <button key={s.id} onClick={() => { setStep(s.id); window.scrollTo({ top: 0 }); }} aria-current={step === s.id ? "page" : undefined}
+                className={`h-10 rounded-full px-4 text-small font-medium ${step === s.id ? "bg-accent text-accent-ink" : "bg-subtle text-ink-2 hover:text-ink"}`}>{s.label}</button>
+            ))}
           </div>
+          <p className="num mt-6 text-cap text-ink-3">
+            운항 기록 {h.period.from.slice(0, 4)}.{+h.period.from.slice(4, 6)}~{h.period.to.slice(0, 4)}.{+h.period.to.slice(4, 6)}
+            {DAYS.length > 0 && <> · 비행기별 기록 {dayLabel(DAYS[0])}~{dayLabel(DAYS[DAYS.length - 1])}</>}
+            <> · 저장본 {savedAt} 기준</>
+          </p>
         </section>
       </div>
     </div>
@@ -368,7 +371,7 @@ function FindFlight({ fno, day, legs, ko, pick, map, goLeave, children }: {
   const chips = q ? hits : examples;
   const chip = (l: Leg) => (
     <button key={l.flight_no} onClick={() => pick(l.flight_no)}
-      className="flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-surface px-3.5 text-[15px] hover:border-ink hover:bg-subtle">
+      className="flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-surface px-3.5 text-body hover:border-ink hover:bg-subtle">
       <b className="num font-bold text-ink">{l.flight_no}</b>
       <span className="num text-ink-2">{ko(l.dep_airport)} → {ko(l.arr_airport)} · {hm(l.dep_sched_at)}</span>
     </button>
@@ -377,21 +380,21 @@ function FindFlight({ fno, day, legs, ko, pick, map, goLeave, children }: {
     <Card title="내 비행기 찾기">
       <div className="grid gap-5 md:grid-cols-2">
         <div>
-          <p className="text-[16px] font-semibold text-ink">편명으로</p>
-          <p className="mt-1 text-[15px] text-ink-2">위 편명 칸에 입력</p>
+          <p className="text-body font-semibold text-ink">편명으로</p>
+          <p className="mt-1 text-body text-ink-2">위 편명 칸에 입력</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {q && !hits.length
-              ? <p role="status" className="text-[15px] text-ink-2">{dayLabel(day)} 운항편 중 &apos;{q}&apos; 없음 · 비행일 확인</p>
-              : <>{!q && <span className="self-center text-[13px] text-ink-3">이날 운항편</span>}{chips.map(chip)}</>}
+              ? <p role="status" className="text-body text-ink-2">{dayLabel(day)} 운항편 중 &apos;{q}&apos; 없음 · 비행일 확인</p>
+              : <>{!q && <span className="self-center text-small text-ink-3">이날 운항편</span>}{chips.map(chip)}</>}
           </div>
         </div>
         <div>
-          <p className="text-[16px] font-semibold text-ink">지도에서</p>
+          <p className="text-body font-semibold text-ink">지도에서</p>
           {map
-            ? <p className="mt-1 text-[15px] text-ink-2">비행기 선택 → 탑승권 → <b className="text-ink">출발 정보 보기</b></p>
+            ? <p className="mt-1 text-body text-ink-2">비행기 선택 → 탑승권 → <b className="text-ink">출발 정보 보기</b></p>
             : <>
-                <p className="mt-1 text-[15px] text-ink-2">출발 전 탭 지도에서 선택</p>
-                <button onClick={goLeave} className="mt-3 h-11 rounded-[8px] border border-line-strong px-3.5 text-[15px] text-ink hover:bg-subtle">지도 열기</button>
+                <p className="mt-1 text-body text-ink-2">출발 전 탭 지도에서 선택</p>
+                <button onClick={goLeave} className="mt-3 h-11 rounded-[8px] border border-line-strong px-3.5 text-body text-ink hover:bg-subtle">지도 열기</button>
               </>}
         </div>
       </div>
@@ -400,12 +403,26 @@ function FindFlight({ fno, day, legs, ko, pick, map, goLeave, children }: {
   );
 }
 
-/** 위 메뉴 한 칸: 글자만. 지금 있는 곳 = 파랑 밑줄 2px */
+/** 위 메뉴 한 칸: 글자만. 지금 있는 곳 = 진하게 + 파랑 밑줄 2px */
 function NavItem({ label, on, go }: { id: string; label: string; on: boolean; go: () => void }) {
   return (
     <button onClick={go} aria-current={on ? "page" : undefined}
-      className={`relative h-12 flex-none whitespace-nowrap px-3 text-[16px] md:h-16 ${on ? "font-semibold text-ink after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:bg-accent" : "text-ink-2 hover:text-ink"}`}>
+      className={`relative h-14 flex-none whitespace-nowrap px-2 text-body md:h-16 md:px-3 ${on ? "font-semibold text-ink after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:bg-accent md:after:inset-x-3" : "text-ink-3 hover:text-ink"}`}>
       {label}
     </button>
+  );
+}
+
+/** 위 메뉴 오른쪽 현재 시각(한국 시각, 초까지, 매초). 서버 렌더와 어긋나지 않게 화면에 붙은 뒤부터 그린다. #102 한 줄 헤더 때 빠졌던 것 복구(12/11) */
+function NowClock({ className }: { className: string }) {
+  const [t, setT] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => setT(new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 19));
+    tick(); const id = setInterval(tick, 1000); return () => clearInterval(id);
+  }, []);
+  return (
+    <p className={`flex-none items-baseline ${className}`} aria-label="현재 시각">
+      <span className="sf num text-head leading-none text-ink tabular-nums">{t ?? "--:--:--"}</span>
+    </p>
   );
 }

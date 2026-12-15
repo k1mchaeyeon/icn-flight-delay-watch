@@ -1,36 +1,41 @@
 @import "tailwindcss";
 
 /*
-  디자인 토큰 (HP 분석 DESIGN.md)
-  - 흰 종이 + 옅은 회색 띠(#f7f7f7). 파랑 #024ad8은 버튼·링크·쉐브론·고른 칸 숫자에만(한 화면 두 군데 이하)
-  - 글자는 한 벌(Manrope, 한글 Pretendard). 제목도 500 굵기, 줄 간격 1
-  - 버튼은 거의 각지게(4px), 카드는 둥글게(16px) + 옅은 그림자
-  - 어두운 색은 먹색 #1a1a1a 하나(유틸리티 띠·전광판·마무리 띠). 상태색 3단계는 그대로
+  디자인 토큰 (12/10 피드백 반영)
+  - 색: 메인 파랑 하나(버튼·고른 칸·강조 숫자) + 옅은 파랑 바탕(보조) + 회색. 상태색은 제때(초록)·늦음(주황·빨강)에만
+  - 전광판·안내판도 같은 흰/옅은 파랑 바탕(먹색 판 없앰)
+  - 글자: Pretendard 한 벌. 크기는 8단계 토큰만 쓴다(cap 출처·기간 / small 보조 / body 본문 / sub 소제목 / title 카드 제목 / head 페이지 결론 / display 큰 숫자 / hero 맨 위 시각)
+  - 자간: 큰 글씨일수록 조금 넓게(본문 0 → hero 0.02em)
 */
 :root {
-  --bg: #ffffff; --surface: #ffffff; --subtle: #f7f7f7; --line: #e8e8e8; --line-strong: #c2c2c2;
-  --ink: #1a1a1a; --ink-2: #3d3d3d; --ink-3: #636363;
-  --accent: #024ad8; --accent-ink: #ffffff; --accent-soft: rgba(2, 74, 216, 0.08); --accent-strong: #0e3191; --tile: #e8e8e8;
-  --sign: #1a1a1a; --sign-ink: #ffffff; --sign-2: #c2c2c2;
-  --board: #1a1a1a; --board-2: #292929; --board-ink: #ffffff; --board-2-ink: #c2c2c2; --board-accent: #8fb3ff;
-  --ok: #15803d; --warn: #b45309; --bad: #b3262b;
-  --ok-lit: #4ade80; --warn-lit: #fbbf24; --bad-lit: #f87171;
-  --chart: #e8e8e8; --chart-strong: #3d3d3d;
-  --lift: 0 2px 8px rgba(26, 26, 26, 0.08);
+  --bg: #f6f7f9; --surface: #ffffff; --subtle: #f2f4f7; --line: #e5e8ec; --line-strong: #c9ced6;
+  --ink: #191f28; --ink-2: #4e5968; --ink-3: #8b95a1;
+  --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #eef3fe; --accent-strong: #1d4ed8; --tile: #e5e8ec;
+  --sign: #ffffff; --sign-ink: #191f28; --sign-2: #8b95a1;
+  --board: #f5f8fe; --board-2: #ebf1fd; --board-ink: var(--ink); --board-2-ink: var(--ink-3); --board-accent: var(--accent);
+  --ok: #15803d; --warn: #c2570c; --bad: #d92d20;
+  --ok-lit: var(--ok); --warn-lit: var(--warn); --bad-lit: var(--bad);
+  --chart: #e5e8ec; --chart-strong: #4e5968;
+  --lift: 0 1px 3px rgba(25, 31, 40, 0.06);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
+  /* 다크(12/10 팀원 테스트 "가독성이 안 좋다"): 순수 검정 대신 짙은 회색, 카드와 배경 단계 차이를 키우고
+     회색 글씨를 밝게(본문 약 14:1, 보조 7:1 이상, 옅은 글씨 5.5:1 이상), 상태색은 밝기 올리고 채도 낮춤 */
   :root {
-    --bg: #121212; --surface: #1a1a1a; --subtle: #202020; --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.22); --tile: #2a2a2a;
-    --ink: #ffffff; --ink-2: #c2c2c2; --ink-3: #9a9a9a;
-    --accent: #296ef9; --accent-soft: rgba(41, 110, 249, 0.18); --accent-strong: #c9e0fc;
-    --sign: #000000; --sign-2: #9a9a9a;
-    --board: #0a0a0a; --board-2: #161616;
-    --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
-    --chart: #2e2e2e; --chart-strong: #c2c2c2;
-    --lift: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --bg: #141518; --surface: #1f2124; --subtle: #282a2e; --line: rgba(255, 255, 255, 0.14); --line-strong: rgba(255, 255, 255, 0.3); --tile: #303338;
+    --ink: #f1f1f1; --ink-2: #d2d2d2; --ink-3: #ababab;
+    --accent: #6b9cff; --accent-ink: #0b1530; --accent-soft: rgba(107, 156, 255, 0.16); --accent-strong: #a9c6ff;
+    --sign: #1f2124; --sign-ink: #f1f1f1; --sign-2: #b4b4b4;
+    --board: #1c2129; --board-2: #232a35;
+    --ok: #5ccf8a; --warn: #f2b45a; --bad: #f2847f;
+    
+    --chart: #3a3d42; --chart-strong: #d2d2d2;
+    --lift: 0 0 0 1px rgba(255, 255, 255, 0.1);
     color-scheme: dark;
   }
+  /* 어두운 바탕에서 얇은 글자가 퍼져 보여 본문을 한 단계 굵게 */
+  body { font-weight: 500; }
 }
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-subtle: var(--subtle);
@@ -43,26 +48,38 @@
   --color-sign: var(--sign); --color-sign-ink: var(--sign-ink); --color-sign-2: var(--sign-2);
   --color-board: var(--board); --color-board-2: var(--board-2); --color-board-ink: var(--board-ink); --color-board-2-ink: var(--board-2-ink);
   --color-board-accent: var(--board-accent); --color-ok-lit: var(--ok-lit); --color-warn-lit: var(--warn-lit); --color-bad-lit: var(--bad-lit);
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", monospace;
+  --font-mono: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", monospace;
   --font-sans: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --radius-ctl: 6px; --radius-card: 8px;
 }
+@theme {
+  --text-cap: 11px; --text-cap--line-height: 1.45; --text-cap--letter-spacing: 0.01em;
+  --text-small: 13px; --text-small--line-height: 1.5; --text-small--letter-spacing: 0;
+  --text-body: 15px; --text-body--line-height: 1.55; --text-body--letter-spacing: 0;
+  --text-sub: 17px; --text-sub--line-height: 1.4; --text-sub--letter-spacing: 0;
+  --text-title: 21px; --text-title--line-height: 1.3; --text-title--letter-spacing: 0.005em;
+  --text-head: 28px; --text-head--line-height: 1.2; --text-head--letter-spacing: 0.01em;
+  --text-display: 44px; --text-display--line-height: 1.05; --text-display--letter-spacing: 0.015em;
+  --text-hero: 64px; --text-hero--line-height: 1; --text-hero--letter-spacing: 0.02em;
+}
+/* 폰: 같은 8단계, 한 단계씩 작게 */
+@media (max-width: 639px) {
+  :root { --text-body: 14.5px; --text-sub: 16px; --text-title: 19px; --text-head: 23px; --text-display: 34px; --text-hero: 48px; }
+}
 html { -webkit-font-smoothing: antialiased; accent-color: var(--accent); }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.55; word-break: keep-all; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.55; word-break: keep-all; }
 ::selection { background: var(--accent-soft); }
 .num { font-variant-numeric: tabular-nums; }
-/* 제목·큰 숫자: 같은 글꼴 500 굵기, 줄 간격 1 */
-.dot, .sf { font-family: "Manrope", var(--font-sans); font-weight: 500; letter-spacing: -0.01em; }
-/* 영어 병기: 작게 회색 */
-.script { font-family: "Manrope", var(--font-sans); font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+/* 제목·큰 숫자: 같은 글꼴 700. 자간은 크기 토큰이 정한다 */
+.dot, .sf { font-weight: 700; }
+.script { font-weight: 500; color: var(--ink-3); }
 /* 섹션 위 작은 회색 라벨 */
-.eyebrow { font-family: "Manrope", var(--font-sans); font-weight: 600; font-size: 14px; color: var(--ink-3); }
+.eyebrow { font-weight: 600; font-size: var(--text-small); color: var(--ink-3); }
 .lift { box-shadow: var(--lift); }
-/* 버튼 글자: 600 · 0.7px 자간(이 시스템에서 자간 주는 유일한 곳) */
-.btn { font-family: "Manrope", var(--font-sans); font-weight: 600; font-size: 14px; letter-spacing: 0.7px; text-transform: uppercase; border-radius: 4px; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.btn { font-weight: 600; font-size: var(--text-small); border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* 전광판 숫자: 고정폭 */
-.flap { font-family: "Manrope", var(--font-sans); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.flap { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* 누르면 살짝 줄어든다(160ms ease-out). 유틸리티가 이기도록 base 층에 둔다 */
 @layer base {
   button, [role="button"], select { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }

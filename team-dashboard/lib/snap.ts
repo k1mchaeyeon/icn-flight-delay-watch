@@ -21,3 +21,6 @@ export function snapName(url: string): string {
 
 /** 팀 API 주소를 저장본 주소로 바꾼다 */
 export const api = (url: string) => asset(`/snapshot/${snapName(url)}.json`);
+
+/** 개인 사이트 정적 사본 표시: 실시간 위치·알림·예측 서버 호출을 끈다 */
+export const SNAP = true;

@@ -32,7 +32,7 @@ export function SatMap({ legs, cur, AP, SAT }: { legs: Leg[]; cur: Leg; AP: Airp
   const k = (x1 - x0) / 460;
 
   let pos: [number, number] | null = null;
-  let say = "위치를 몰라요";
+  let say = "이 시각엔 운항 기록이 없어요";
   const paths = legs.map((l, i) => {
     const A = AP[l.dep_airport], Bp = AP[l.arr_airport];
     if (!A || !Bp) return null;
@@ -57,9 +57,9 @@ export function SatMap({ legs, cur, AP, SAT }: { legs: Leg[]; cur: Leg; AP: Airp
 
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between gap-3 text-[15px]">
-        <span><span className="mr-2 rounded-full bg-sign px-2 py-0.5 text-[12px] font-semibold text-accent">과거 운항 재생 (실시간 아님)</span><span className="num font-semibold">{clock(tNow)}</span> <span className="text-ink-2">{say}</span></span>
-        {SAT && <span className="text-[12px] text-ink-3">{SAT.credit}</span>}
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-body">
+        <span><span className="mr-2 rounded-full bg-sign px-2 py-0.5 text-small font-semibold text-board-accent">과거 운항 재생</span><span className="num font-semibold">{clock(tNow)}</span> <span className="text-ink-2">{say}</span></span>
+        {SAT && <span className="text-small text-ink-3">{SAT.credit}</span>}
       </div>
       <div className="overflow-hidden rounded-[6px] border border-line bg-[#13283a]">
         <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} className="mx-auto block h-auto max-h-[480px] w-full" role="img" aria-label="위성 지도 위 공항과 비행기 위치">
@@ -83,7 +83,7 @@ export function SatMap({ legs, cur, AP, SAT }: { legs: Leg[]; cur: Leg; AP: Airp
           )}
         </svg>
       </div>
-      <div className="mt-2 flex items-center gap-3 text-sm text-ink-3">
+      <div className="mt-2 flex items-center gap-3 text-small text-ink-3">
         <span className="num">{clock(t0)}</span>
         <input type="range" min={t0} max={t1} value={tNow} onChange={(e) => setT(+e.target.value)} aria-label="시각 바꿔 보기" className="h-11 flex-1 md:h-auto" />
         <span className="num">{clock(t1)}</span>

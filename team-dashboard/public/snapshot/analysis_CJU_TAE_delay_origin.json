@@ -1,1 +1,1 @@
-{"rows":[{"delay_origin_type":"propagated","delayed_flights":68},{"delay_origin_type":"new_origin","delayed_flights":18},{"delay_origin_type":"external","delayed_flights":2},{"delay_origin_type":"first_leg","delayed_flights":1}],"coverage":{"from":"2026-11-23","to":"2026-12-14","days":21}}
+{"rows":[{"delay_origin_type":"propagated","delayed_flights":82},{"delay_origin_type":"new_origin","delayed_flights":20},{"delay_origin_type":"external","delayed_flights":2},{"delay_origin_type":"first_leg","delayed_flights":1}],"coverage":{"from":"2026-11-23","to":"2026-12-19","days":26}}

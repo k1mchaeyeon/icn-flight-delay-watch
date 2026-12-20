@@ -1,1 +1,1 @@
-{"rows":[{"delay_origin_type":"propagated","delayed_flights":2},{"delay_origin_type":"new_origin","delayed_flights":1}],"coverage":{"from":"2026-11-28","to":"2026-11-30","days":3}}
+{"rows":[{"delay_origin_type":"propagated","delayed_flights":3},{"delay_origin_type":"new_origin","delayed_flights":1}],"coverage":{"from":"2026-11-28","to":"2026-12-16","days":4}}

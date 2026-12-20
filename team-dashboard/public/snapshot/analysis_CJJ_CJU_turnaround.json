@@ -1,1 +1,1 @@
-{"rows":[{"bucket_id":1,"eligible_flights":81,"delayed_flights":21,"delay_rate_pct":25.93},{"bucket_id":2,"eligible_flights":475,"delayed_flights":83,"delay_rate_pct":17.47}],"coverage":{"from":"2026-11-23","to":"2026-12-14","days":22}}
+{"rows":[{"bucket_id":1,"eligible_flights":101,"delayed_flights":28,"delay_rate_pct":27.72},{"bucket_id":2,"eligible_flights":581,"delayed_flights":106,"delay_rate_pct":18.24}],"coverage":{"from":"2026-11-23","to":"2026-12-19","days":27}}

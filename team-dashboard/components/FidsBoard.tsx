@@ -4,6 +4,7 @@
 // 실시간 시계·게이트·탑승 상태는 빼고, 회전 테이블 기록(예정·실제 출발, 지연 분)만 쓰도록 줄였다.
 import type { Leg } from "@/lib/types";
 import { AIR_CODE, hm } from "@/lib/words";
+import { airlineName } from "@/lib/airlineMerge";
 import { WxChip } from "@/components/WxWarning";
 
 function remark(x: Leg) {
@@ -28,7 +29,7 @@ export function FidsBoard({ rows, ko, mine, route = false }: { rows: Leg[]; ko: 
         ))}
       </div>
       {rows.map((x, i) => {
-        const rm = remark(x), code = AIR_CODE[x.airline_name] ?? x.flight_no.slice(0, 2);
+        const rm = remark(x), al = airlineName(x.airline_name), code = AIR_CODE[al] ?? x.flight_no.slice(0, 2);
         const changed = x.dep_actual_at && hm(x.dep_actual_at) !== hm(x.dep_sched_at);
         return (
           <div key={x.flight_no + x.dep_sched_at}
@@ -37,7 +38,7 @@ export function FidsBoard({ rows, ko, mine, route = false }: { rows: Leg[]; ko: 
             <span className={`flap hidden text-sub md:block  ${changed ? ((x.dep_delay_gate_est_min ?? 0) > 15 ? "text-warn" : "text-board-ink") : "text-transparent"}`}>{changed ? hm(x.dep_actual_at) : "--:--"}</span>
             <span className="hidden min-w-0 items-center gap-2 md:flex">
               <span className="flex h-[20px] w-8 shrink-0 items-center justify-center rounded-[2px] bg-board-ink/10 text-small font-black">{code}</span>
-              <span className="truncate">{x.airline_name}</span>
+              <span className="truncate">{al}</span>
             </span>
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="flap truncate text-body text-board-ink">{x.flight_no}</span>

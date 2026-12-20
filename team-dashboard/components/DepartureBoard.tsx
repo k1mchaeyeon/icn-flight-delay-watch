@@ -8,6 +8,7 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Leg } from "@/lib/types";
 import { AIR_CODE, clock, dur, hm, mins } from "@/lib/words";
+import { airlineName } from "@/lib/airlineMerge";
 import { prevReason } from "@/lib/prevLeg";
 import { kstLegTime } from "@/lib/liveTimes";
 import { MTT_MIN, TAXI_IN_MIN, cascadeOrigin, computeCascade, type CascadeLeg } from "@/lib/cascade";
@@ -92,7 +93,7 @@ function Row({ c, i, r, ko, open, toggle, prev, children }: { c: CascadeLeg; i: 
   const est = l.dep_delay_gate_est_min == null && !c.changed && !guess ? null : clock((mins(l.dep_sched_at) ?? 0) + Math.max(0, d));
   // 앞 편이 아직 안 왔으면 도착 예상 시각(준비 시간 계산에 쓴 값)
   const prevEta = prev && !prev.arr_actual_at && !l.dep_actual_at && c.availMin != null ? clock((mins(l.dep_sched_at) ?? 0) - c.availMin - TAXI_IN_MIN) : null;
-  const code = AIR_CODE[l.airline_name] ?? l.flight_no.slice(0, 2);
+  const code = AIR_CODE[airlineName(l.airline_name)] ?? l.flight_no.slice(0, 2);
   const tight = c.availMin != null && c.availMin < MTT_MIN;
   const lit = d > 45 ? "text-bad" : d > 15 ? "text-warn" : "text-ok";
   const big = (l.dep_delay_gate_est_min != null || guess) && d > 15;

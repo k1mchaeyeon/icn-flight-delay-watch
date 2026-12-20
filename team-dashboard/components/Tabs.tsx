@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import type { Airports, History, Leg, Questions, Satellite } from "@/lib/types";
 import { dayLabel, hm, iso, shift, ymd } from "@/lib/words";
 import { isHistory } from "@/lib/historyValid";
+import { mergeAirlines } from "@/lib/airlineMerge";
 import { pickHistory } from "@/lib/historyPick";
 import { setWxImpact, withDemoWarning } from "@/lib/weather";
 import { mergeActuals, type Actual } from "@/lib/todayActuals";
@@ -61,7 +62,8 @@ const RECENT_KEY = "jettae.recent";
 export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
   // 과거 통계: 빌드에 넣은 history.json(h0)으로 먼저 그리고, RDS 운영 스냅샷을 받아 모양·기간이 맞으면 바꿔 끼운다
   // ?src=json 이면 RDS를 안 읽는다(전환 검증용). 실패하면 h0 그대로
-  const [h, setH] = useState(h0);
+  // 아시아나항공은 대한항공에 합병(2026-12-17): 항공사별 집계를 대한항공으로 합쳐 보인다
+  const [h, setH] = useState(() => mergeAirlines(h0));
   // 두 곳을 같이 받아 기간이 더 최근인 쪽을 쓴다: 사라님 airportal_serving.current_history, Airflow assac_daily_portal_web 의 /api/portal?kind=history
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("src") === "json") return;
@@ -70,7 +72,7 @@ export function Tabs({ h: h0, savedAt }: { h: History; savedAt: string }) {
       const ok = res.flatMap((r) => (r.status === "fulfilled" && isHistory(r.value) && r.value.period.to >= h0.period.to ? [r.value as History] : []));
       res.forEach((r) => { if (r.status === "rejected") console.info("과거 통계 한 곳을 못 받음:", (r.reason as Error).message); });
       if (!ok.length) { console.info("과거 통계는 빌드에 넣은 파일을 씀"); return; }
-      setH(pickHistory(h0, ok));
+      setH(mergeAirlines(pickHistory(h0, ok)));
     });
   }, [h0]);
   // 공항경보 영향 수치: 매일 갱신되는 RDS 스냅샷이 있으면 바꾼다(없으면 lib/weather.ts 저장본)

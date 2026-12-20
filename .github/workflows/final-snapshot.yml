@@ -1,0 +1,45 @@
+name: Final team dashboard snapshot
+
+# Saves the team dashboard (assac.cloud) one last time into /airport before the
+# project AWS account is shut down. Runs once on 2026-12-23 12:00 KST, and can be
+# re-run by hand while assac.cloud is still up.
+on:
+  schedule:
+    - cron: '0 3 23 12 *'   # 12/23 12:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: final-snapshot
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only run on 2026-12-23 when scheduled
+        if: github.event_name == 'schedule'
+        run: |
+          [ "$(TZ=Asia/Seoul date +%Y-%m-%d)" = "2026-12-23" ] || { echo "not 2026-12-23, skipping"; echo "SKIP=1" >> "$GITHUB_ENV"; }
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with:
+          node-version: 22
+      - name: Fetch snapshot and build /airport
+        if: env.SKIP != '1'
+        env:
+          SNAPSHOT: '1'
+          TEAM_URL: https://assac.cloud
+        run: bash team-dashboard/scripts/build.sh
+      - name: Commit and push
+        if: env.SKIP != '1'
+        run: |
+          git config user.name "k1mchaeyeon"
+          git config user.email "314055953+k1mchaeyeon@users.noreply.github.com"
+          git add site/airport team-dashboard/public/snapshot
+          saved=$(node -p "require('./team-dashboard/public/snapshot/meta.json').saved_at_kst")
+          git diff --cached --quiet && { echo "no changes"; exit 0; }
+          git commit -m "Save final team dashboard snapshot ($saved KST)"
+          git push origin HEAD:main

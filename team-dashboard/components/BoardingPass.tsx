@@ -5,6 +5,7 @@
 import type { Leg } from "@/lib/types";
 import { delayTone, delayWord, estTag, hm, mins } from "@/lib/words";
 import { WxNotice } from "@/components/WxWarning";
+import { airlineName } from "@/lib/airlineMerge";
 
 const TONE_BG = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
 
@@ -37,7 +38,7 @@ export function BoardingPass({ r, ko, compact = false, onClose }: { r: Leg; ko: 
     <section className={`overflow-hidden rounded-[8px] border border-line bg-surface ${compact ? "shadow-xl" : ""}`}>
       <div className="flex items-center justify-between bg-accent px-4 py-2 text-accent-ink">
         <span className="flex items-center gap-2 text-body font-bold tracking-wider">BOARDING PASS <Plane className="size-4" /></span>
-        <span className="flex items-center gap-2 truncate pl-2 text-small font-medium opacity-90">{r.airline_name}
+        <span className="flex items-center gap-2 truncate pl-2 text-small font-medium opacity-90">{airlineName(r.airline_name)}
           {onClose && <button onClick={onClose} aria-label="탑승권 닫기" className="grid size-6 place-items-center rounded-full bg-black/20 text-small leading-none hover:bg-black/40">×</button>}
         </span>
       </div>

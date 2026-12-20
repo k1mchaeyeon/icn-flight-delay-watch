@@ -35,7 +35,7 @@ export const CAUSE: Record<string, string> = {
 // 사유를 확정할 수 없는 그룹(v2 미분류·코드 원문 충돌, 옛 숫자 코드만 남은 편): 분모에는 넣고 맨 아래 한 줄로만 보인다
 export const UNKNOWN_CAUSE = new Set(["미분류", "미확정(숫자 코드)"]);
 export const AIR_CODE: Record<string, string> = {
-  대한항공: "KE", 아시아나항공: "OZ", 제주항공: "7C", 진에어: "LJ", 트리니티항공: "TW", 에어부산: "BX", 에어서울: "RS",
+  대한항공: "KE", 제주항공: "7C", 진에어: "LJ", 트리니티항공: "TW", 에어부산: "BX", 에어서울: "RS",
   이스타항공: "ZE", 에어로케이항공: "RF", 파라타항공: "WE", 하이에어: "4H", 섬에어: "XU",
 };
 

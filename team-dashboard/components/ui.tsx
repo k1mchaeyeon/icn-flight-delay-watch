@@ -3,6 +3,7 @@
 // 공통 컴포넌트: 같은 높이(32px)·같은 라운드(6/8)·테두리 1px. 색은 토큰만 쓴다
 import { useEffect, useState, type ReactNode } from "react";
 import { AIR_CODE } from "@/lib/words";
+import { airlineName } from "@/lib/airlineMerge";
 import { asset } from "@/lib/snap";
 
 // 카드 = 흰 바탕 + 제목 한 줄. 장식(색 막대·영어 부제) 없이 제목과 내용 사이 여백으로 나눈다
@@ -129,9 +130,10 @@ export function Table<T>({ cols, rows, rowKey, onRow, selected }: { cols: Col<T>
 }
 
 /** 항공사: 투명 PNG 로고(어두운 로고는 다크 모드에서 밝게) + 이름 */
-const LOGOS = new Set(["KE", "OZ", "7C", "LJ", "TW", "BX", "RS", "ZE", "RF", "WE", "XU"]);
-const DARK = new Set(["BX", "KE", "OZ", "RF", "WE", "XU", "ZE"]);
-export function Airline({ name, showName = true }: { name: string; showName?: boolean }) {
+const LOGOS = new Set(["KE", "7C", "LJ", "TW", "BX", "RS", "ZE", "RF", "WE", "XU"]);
+const DARK = new Set(["BX", "KE", "RF", "WE", "XU", "ZE"]);
+export function Airline({ name: raw, showName = true }: { name: string; showName?: boolean }) {
+  const name = airlineName(raw);
   const code = AIR_CODE[name];
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
@@ -199,7 +201,8 @@ export function InfoTip({ children }: { children: ReactNode }) {
 }
 
 /** 항공사 로고 크게(로고가 없으면 코드 원형 배지) */
-export function AirlineLogo({ name, className = "h-12" }: { name: string; className?: string }) {
+export function AirlineLogo({ name: raw, className = "h-12" }: { name: string; className?: string }) {
+  const name = airlineName(raw);
   const code = AIR_CODE[name];
   if (!code || !LOGOS.has(code)) return <span className={`num grid aspect-square place-items-center rounded-full bg-subtle text-sub font-bold text-ink-2 ${className}`}>{code ?? name.slice(0, 2)}</span>;
   return (

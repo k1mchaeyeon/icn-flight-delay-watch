@@ -127,14 +127,14 @@ export function BookTab({ h, dep, arr, depCode, arrCode, onRoute }: { h: History
                 <span className="block truncate text-body font-semibold text-ink">{a.airline}</span>
                 <span className="num block text-small text-ink-2 sm:hidden">10번 중 <b className={i === 0 ? "text-bad" : "text-ink"}>{tenOf(a.late, a.base)}번</b> 늦음 · 편당 평균 {a.avg_delay}분</span>
               </span>
-              <span className="hidden h-2 rounded-full bg-chart sm:block"><span className={`block h-2 rounded-full ${i === 0 ? "bg-bad" : "bg-ink-3"}`} style={{ width: `${worstRate ? (100 * rate(a)) / worstRate : 0}%` }} /></span>
+              <span className="hidden h-2 rounded-full bg-chart sm:block"><span className={`block h-2 rounded-full ${i === 0 ? "bg-bad" : "bg-mute"}`} style={{ width: `${worstRate ? (100 * rate(a)) / worstRate : 0}%` }} /></span>
               <span className="num hidden text-right text-small text-ink-2 sm:block">10번 중 <b className={`text-body ${i === 0 ? "text-bad" : "text-ink"}`}>{tenOf(a.late, a.base)}번</b><span className="block text-cap text-ink-3">편당 평균 {a.avg_delay}분</span></span>
             </li>
           ))}
         </ol>
-        <p className="mt-4 flex items-center gap-2 rounded-[12px] bg-accent-soft px-4 py-3 text-body text-ink">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" className="flex-none text-accent"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-          <span><b className="font-semibold text-accent">{hourName(best.h)}</b> 비행기가 제일 덜 늦어요</span>
+        <p className="mt-4 flex items-center gap-3 rounded-[12px] bg-accent-soft px-5 py-4 text-title font-semibold text-ink">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" className="flex-none text-accent"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          <span><b className="font-bold text-accent">{hourName(best.h)}</b> 비행기가 제일 덜 늦어요</span>
         </p>
         <Src>{SRC} · {per} · 지금 운항 중이고 100편 넘게 뜬 항공사 중 상위 3곳</Src>
       </Card>

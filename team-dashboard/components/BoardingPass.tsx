@@ -85,7 +85,7 @@ export function BoardingPass({ r, ko, compact = false, onClose }: { r: Leg; ko: 
         <div className={`flex flex-col justify-between gap-3 border-t border-dashed border-line-strong px-5 py-4 ${compact ? "" : "md:border-t-0"}`}>
           <div>
             <div className="text-small font-semibold tracking-wider text-ink-3">STATUS</div>
-            <span className={`mt-1 inline-block rounded-[4px] px-2 py-0.5 text-small font-bold text-white ${tone ? TONE_BG[tone] : "bg-ink-3"}`}>{status}</span>
+            <span className={`mt-1 inline-block rounded-[4px] px-2 py-0.5 text-small font-bold text-white ${tone ? TONE_BG[tone] : "bg-mute"}`}>{status}</span>
           </div>
           <Field k="AIRCRAFT" v={r.reg_no} />
           <div className="h-8" aria-hidden="true"

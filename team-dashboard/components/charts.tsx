@@ -102,7 +102,7 @@ export function Donut({ parts, center, size = 168 }: { parts: { key: string; lab
   const greys = [1, 0.62, 0.38, 0.22];
   let g = 0, acc = 0;
   const segs = parts.map((p, i) => {
-    const color = p.muted ? "var(--chart)" : i === 0 ? "var(--bad)" : "var(--ink-3)";
+    const color = p.muted ? "var(--chart)" : i === 0 ? "var(--bad)" : "var(--mute)";
     const opacity = p.muted || i === 0 ? 1 : greys[Math.min(g++, greys.length - 1)];
     const len = (p.value / total) * C, off = acc; acc += len;
     return { ...p, color, opacity, len, off, pct: Math.round((100 * p.value) / total) };

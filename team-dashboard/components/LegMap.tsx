@@ -111,10 +111,13 @@ export function LegMap({ legs, cur, AP, pass, chain, live, fill = false, why = "
   routes.forEach((r, i) => {
     if (!r) return;
     const { l, a, b, c } = r, me = l === cur, ta = mins(l.dep_actual_at), tb = mins(l.arr_actual_at), next = legs[i + 1];
-    if (ta != null && tb != null && tNow >= ta && tNow < tb) { // 도착 시각 그 분부터는 '도착'
-      const u = (tNow - ta) / (tb - ta);
+    // 비행 중인데 도착 기록이 아직 없으면(실시간 위치도 끊김) 예정 비행시간만큼 뒤를 도착으로 보고 선 위에 그린다
+    const sa = mins(l.arr_sched_at), sd = mins(l.dep_sched_at);
+    const tbFly = tb ?? (ta != null && sa != null && sd != null ? ta + (sa - sd) : null);
+    if (ta != null && tbFly != null && tNow >= ta && tNow < tbFly) { // 도착 시각 그 분부터는 '도착'
+      const u = (tNow - ta) / (tbFly - ta);
       pos = bez(a, c, b, u); head = bearing(pos, bez(a, c, b, Math.min(1, u + 0.02)));
-      say = me ? `${ko(l.arr_airport)}로 날아가는 중` : `${ko(l.dep_airport)}에서 ${ko(l.arr_airport)}로 오는 중 · ${hm(l.arr_actual_at)} 도착`;
+      say = me ? `${ko(l.arr_airport)}로 날아가는 중` : `${ko(l.dep_airport)}에서 ${ko(l.arr_airport)}로 오는 중${l.arr_actual_at ? ` · ${hm(l.arr_actual_at)} 도착` : ""}`;
     } else if (tb != null && tNow >= tb && (!next || tNow < (mins(next.dep_actual_at || next.dep_sched_at) ?? 0))) {
       pos = b; head = bearing(c, b);
       say = me ? `${ko(l.arr_airport)}에 도착` : `${ko(l.arr_airport)}에 도착해 출발 준비 중`;
@@ -135,6 +138,10 @@ export function LegMap({ legs, cur, AP, pass, chain, live, fill = false, why = "
     : lp.status === "OBSERVED_LINK_CANDIDATE" ? `${via}실시간 관측 위치 · ${seen} · 운항편 연결 후보` : `${via}실시간 관측 위치 · ${seen}`;
   if (live) say = via + (lp ? (est ? "추정 위치 (마지막 실측 기준)" : lp.current ? (lp.status === "OBSERVED_LINK_CANDIDATE" ? "실시간 관측 위치 (연결 후보)" : "실시간 관측 위치") : "마지막 관측 위치 (지금 위치 아님)") : "실시간 위치 확인 전");
 
+  // 관측 위치엔 진행 방향 값이 없어서, 실시간 핀은 도착 공항 쪽을 보게 한다(위쪽 고정이면 남쪽으로 가는 편이 거꾸로 보임)
+  // 앞 편 위치를 보여 줄 때(via)는 그 편이 내 출발 공항으로 오는 중이라 내 출발 공항 쪽
+  const dest = at(live?.via ? cur.dep_airport : cur.arr_airport);
+  const liveHead = lp && dest ? bearing([lp.lon, lp.lat], dest) : 0;
   const pal = dark ? TONE.dark : TONE.light;
   const lons = routes.flatMap((r) => (r ? [r.a[0], r.b[0]] : [])), lats = routes.flatMap((r) => (r ? [r.a[1], r.b[1]] : []));
   const bounds: [P, P] = [[Math.min(...lons) - 0.8, Math.min(...lats) - 0.6], [Math.max(...lons) + 0.8, Math.max(...lats) + 0.6]];
@@ -176,7 +183,7 @@ export function LegMap({ legs, cur, AP, pass, chain, live, fill = false, why = "
             </Marker>
           ))}
           {p && (
-            <Marker longitude={p[0]} latitude={p[1]} anchor="center" rotation={live ? 0 : head} rotationAlignment="map" onClick={(e) => { e.originalEvent.stopPropagation(); setOpen(true); }}>
+            <Marker longitude={p[0]} latitude={p[1]} anchor="center" rotation={live ? liveHead : head} rotationAlignment="map" onClick={(e) => { e.originalEvent.stopPropagation(); setOpen(true); }}>
               <button aria-label={pinTip ? `탑승권 열기 · ${pinTip}` : "탑승권 열기"} title={pinTip || undefined}
                 className={`grid size-11 cursor-pointer touch-manipulation place-items-center rounded-full transition hover:scale-125 ${(lp && !lp.current) || (guess && !lp) ? "opacity-40 grayscale" : ""} ${est ? "border-2 border-dashed border-accent bg-surface/60" : ""}`}><PlaneIcon size={30} /></button>
             </Marker>

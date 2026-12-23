@@ -37,6 +37,19 @@ export function FleetMap({ legs, AP, onPick, today = false }: { legs: Leg[]; AP:
   // 처음 시각 = 지금 시각(그날 운항 시간 안으로)
   const [picked, setT] = useState<number | null>(null); // 막대로 고른 시각. 안 고르면 지금을 따라간다
   const tNow = Math.min(t1, Math.max(t0, picked ?? now));
+  // 재생: 그날 첫 출발부터 끝(오늘은 지금)까지 약 20초에 돈다. 끝나면 다시 '지금'을 따라간다
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    const step = Math.max(1, (t1 - t0) / 200);
+    const id = setInterval(() => setT((t) => {
+      const n = (t ?? t0) + step;
+      if (n >= t1) { setPlaying(false); return null; }
+      return n;
+    }), 100);
+    return () => clearInterval(id);
+  }, [playing, t0, t1]);
+  const play = () => { if (playing) { setPlaying(false); return; } setT(t0); setPlaying(true); };
   // 1분마다 편 목록이 새로 와도 열어 둔 탑승권이 닫히지 않게 편 이름으로 기억한다
   const [selId, setSelId] = useState<string | null>(null);
   const sel = selId ? legs.find((l) => idOf(l) === selId) ?? null : null;
@@ -130,9 +143,15 @@ export function FleetMap({ legs, AP, onPick, today = false }: { legs: Leg[]; AP:
         )}
       </div>
       <div className="mt-2 flex items-center gap-3 text-small text-ink-3">
+        <button type="button" onClick={play} aria-label={playing ? "일시 정지" : "처음부터 재생"} title={playing ? "일시 정지" : "처음부터 재생"}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-bg hover:opacity-85 md:h-9 md:w-9">
+          {playing
+            ? <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor" /></svg>
+            : <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8A.8.8 0 0 0 4 2.2z" fill="currentColor" /></svg>}
+        </button>
         <span className="flex-none text-ink-2">시각 바꾸기</span>
         <span className="num">{clock(t0)}</span>
-        <input type="range" min={t0} max={t1} value={tNow} onChange={(e) => setT(+e.target.value >= t1 ? null : +e.target.value)} aria-label="시각 바꿔 보기" className="h-11 flex-1 md:h-auto" />
+        <input type="range" min={t0} max={t1} value={tNow} onChange={(e) => { setPlaying(false); setT(+e.target.value >= t1 ? null : +e.target.value); }} aria-label="시각 바꿔 보기" className="h-11 flex-1 md:h-auto" />
         <span className="num">{clock(t1)}</span>
       </div>
     </div>

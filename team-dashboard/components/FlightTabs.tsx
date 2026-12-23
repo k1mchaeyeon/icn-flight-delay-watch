@@ -173,7 +173,7 @@ function TurnWx({ r, q, ko }: { r: Leg; q: WxTurn; ko: (c: string | null) => str
         {([["특보 없을 때", calm, !now], ["특보 있을 때", wx, !!now]] as const).map(([label, c, mine]) => (
           <div key={label} className="grid grid-cols-[96px_minmax(0,1fr)_56px] items-center gap-3 text-small">
             <span className={mine ? "font-semibold text-ink" : "text-ink-2"}>{label}</span>
-            <span className="h-3 rounded-full bg-chart"><span className={`block h-3 rounded-full ${mine ? (label === "특보 있을 때" ? "bg-warn" : "bg-ink-2") : "bg-ink-3/40"}`} style={{ width: `${pc(c.late, c.n)}%` }} /></span>
+            <span className="h-3 rounded-full bg-chart"><span className={`block h-3 rounded-full ${mine ? (label === "특보 있을 때" ? "bg-warn" : "bg-mute-2") : "bg-mute/40"}`} style={{ width: `${pc(c.late, c.n)}%` }} /></span>
             <span className="num text-right text-ink">{pc(c.late, c.n)}% 늦음</span>
           </div>
         ))}
@@ -202,7 +202,7 @@ function DayBars({ rows }: { rows: { label: string; dd: string; m: number | null
           </Fragment>
         ))}
       </div>
-      <span aria-hidden="true" className="absolute bottom-5 top-0 w-[2px] bg-ink-3" style={{ left: x15 }} />
+      <span aria-hidden="true" className="absolute bottom-5 top-0 w-[2px] bg-mute" style={{ left: x15 }} />
       <span className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap text-small text-ink-3" style={{ left: x15 }}>지연 기준 15분</span>
     </div>
   );

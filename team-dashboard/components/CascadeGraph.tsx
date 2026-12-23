@@ -21,7 +21,7 @@ function FlightCard({ data }: NodeProps<FlightNode>) {
   const total = Math.max(1, c.carriedMin + c.ownMin);
   return (
     <div className={`w-[200px] rounded-[8px] border bg-surface px-3 py-2.5 text-left ${mine ? "border-accent ring-1 ring-accent" : "border-line-strong"}`}>
-      <Handle type="target" position={Position.Left} className="!size-1.5 !min-w-0 !border-0 !bg-ink-3" />
+      <Handle type="target" position={Position.Left} className="!size-1.5 !min-w-0 !border-0 !bg-mute" />
       <div className="flex items-center justify-between gap-2">
         <span className="num text-body font-semibold text-ink">{l.flight_no}</span>
         {mine && <span className="rounded-[4px] bg-accent px-1.5 py-0.5 text-small font-medium text-accent-ink">내 비행기</span>}
@@ -46,7 +46,7 @@ function FlightCard({ data }: NodeProps<FlightNode>) {
           <p className="num mt-1 text-small text-ink-3">직전 운항에서 {Math.round(c.carriedMin)}분 · 이 편에서 {Math.round(c.ownMin)}분</p>
         </>
       )}
-      <Handle type="source" position={Position.Right} className="!size-1.5 !min-w-0 !border-0 !bg-ink-3" />
+      <Handle type="source" position={Position.Right} className="!size-1.5 !min-w-0 !border-0 !bg-mute" />
     </div>
   );
 }

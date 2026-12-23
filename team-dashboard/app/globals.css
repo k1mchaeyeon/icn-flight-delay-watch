@@ -9,9 +9,11 @@
 */
 :root {
   --bg: #f6f7f9; --surface: #ffffff; --subtle: #f2f4f7; --line: #e5e8ec; --line-strong: #c9ced6;
-  --ink: #191f28; --ink-2: #4e5968; --ink-3: #8b95a1;
+  --ink: #191f28; --ink-2: #191f28; --ink-3: #2b3441;
+  /* 회색 글씨는 프로젝터에서 안 보여 검정에 가깝게. 막대·점 같은 그림만 회색(--mute) */
+  --mute: #8b95a1; --mute-2: #4e5968;
   --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #eef3fe; --accent-strong: #1d4ed8; --tile: #e5e8ec;
-  --sign: #ffffff; --sign-ink: #191f28; --sign-2: #8b95a1;
+  --sign: #ffffff; --sign-ink: #191f28; --sign-2: #2b3441;
   --board: #f5f8fe; --board-2: #ebf1fd; --board-ink: var(--ink); --board-2-ink: var(--ink-3); --board-accent: var(--accent);
   --ok: #15803d; --warn: #c2570c; --bad: #d92d20;
   --ok-lit: var(--ok); --warn-lit: var(--warn); --bad-lit: var(--bad);
@@ -24,9 +26,9 @@
      회색 글씨를 밝게(본문 약 14:1, 보조 7:1 이상, 옅은 글씨 5.5:1 이상), 상태색은 밝기 올리고 채도 낮춤 */
   :root {
     --bg: #141518; --surface: #1f2124; --subtle: #282a2e; --line: rgba(255, 255, 255, 0.14); --line-strong: rgba(255, 255, 255, 0.3); --tile: #303338;
-    --ink: #f1f1f1; --ink-2: #d2d2d2; --ink-3: #ababab;
+    --ink: #f1f1f1; --ink-2: #f1f1f1; --ink-3: #e4e4e4; --mute: #ababab; --mute-2: #d2d2d2;
     --accent: #6b9cff; --accent-ink: #0b1530; --accent-soft: rgba(107, 156, 255, 0.16); --accent-strong: #a9c6ff;
-    --sign: #1f2124; --sign-ink: #f1f1f1; --sign-2: #b4b4b4;
+    --sign: #1f2124; --sign-ink: #f1f1f1; --sign-2: #e4e4e4;
     --board: #1c2129; --board-2: #232a35;
     --ok: #5ccf8a; --warn: #f2b45a; --bad: #f2847f;
     
@@ -41,6 +43,7 @@
   --color-bg: var(--bg); --color-surface: var(--surface); --color-subtle: var(--subtle);
   --color-line: var(--line); --color-line-strong: var(--line-strong);
   --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-ink-3: var(--ink-3);
+  --color-mute: var(--mute); --color-mute-2: var(--mute-2);
   --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft);
   --color-ok: var(--ok); --color-warn: var(--warn); --color-bad: var(--bad);
   --color-chart: var(--chart); --color-chart-strong: var(--chart-strong);

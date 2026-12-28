@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아키텍처 해설</title>
+<meta name="claude:search" content="국내선 항공 지연 서비스의 데이터 파이프라인과 클라우드 인프라 그림을 구성 요소 하나씩 풀어 쓴 해설 페이지. 실시간 경로와 배치 경로를 지하철 노선도처럼 그린 지도에서 역을 누르면 설명으로 이동하고, 끝에 발표 예상 질문과 답을 주제별로 골라 검색하며 펼쳐 볼 수 있다. 흰 바탕에 검은 띠, 파란 꺾쇠가 감싼 제품 카드 첫 화면, 회색·흰 띠를 번갈아 쓴다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* VOICE: 발표 전날 옆에서 짚어 주는 선배. 짧고 정확하게
+   IDEA: DESIGN (4).md(HP풍) — 흰 바탕, 검은 유틸 띠 + 글자 탭(파란 밑줄), 제품 카드 히어로를 파란 꺾쇠 두 개가 감쌈
+   COLOUR/TYPE: ink #1a1a1a, gray #f7f7f7 띠, blue #024ad8(버튼·링크·꺾쇠·서빙 선만), 주황 #dd5b00(실시간)·청록 #2a9d99(배치)는 노선 구분용
+   Manrope 500 제목 + Pretendard, 버튼 4px 대문자
+   LAYOUT: 유틸 띠 → 글자 탭 → 제목 + 제품 카드(그림) → 노선도 카드 → 검은 강조 → 회색·흰 띠 번갈아 → 검은 마무리 띠 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#141414);--surface:light-dark(#f7f7f7,#1c1c1c);--card:light-dark(#fff,#232323);
+--ink:light-dark(#1a1a1a,#f2f2f2);--char:light-dark(#3d3d3d,#d6d6d6);--slate:light-dark(#3d3d3d,#c2c2c2);--steel:light-dark(#636363,#9a9a9a);
+--line:light-dark(#e8e8e8,#333);--line2:light-dark(#efefef,#2c2c2c);--lineS:light-dark(#c2c2c2,#4d4d4d);
+--pri:light-dark(#024ad8,#296ef9);--pri-p:light-dark(#0e3191,#5a8fff);--blk:#1a1a1a;
+--hot:light-dark(#dd5b00,#ff8a3d);--cold:light-dark(#2a9d99,#4fc1bc);--serve:light-dark(#024ad8,#5a8fff);--ana:light-dark(#9a9a9a,#6b6b6b);
+--tagO:light-dark(#8a3a00,#ffb27a);--tagG:light-dark(#1f6f6c,#7fd6d2);--tagP:light-dark(#0e3191,#9dbbff);
+--codec:light-dark(#0e3191,#9dbbff);--tabOn:light-dark(#1a1a1a,#f2f2f2);--tabOnT:light-dark(#fff,#141414);
+--lift:0 2px 8px rgba(26,26,26,.08);--lift2:0 12px 32px rgba(26,26,26,.12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Manrope,Pretendard,-apple-system,system-ui,"Segoe UI",sans-serif;overflow-x:clip;word-break:keep-all}
+.wrap{max-width:1360px;margin:0 auto;padding:0 max(4vw,16px)}
+@media(min-width:1024px){.wrap{padding:0 40px}}
+.band{padding:clamp(56px,7vw,88px) 0}
+.alt{background:var(--surface)}
+h1{font-size:clamp(30px,5.4vw,64px);font-weight:500;line-height:1.1;letter-spacing:-.02em;margin:14px 0 18px;text-wrap:balance}
+h1 span{display:block;color:var(--steel)}
+h2,.h{font-size:clamp(28px,3.4vw,40px);font-weight:500;line-height:1.2;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;font-weight:600;line-height:1.35;margin:0 0 4px}
+p{margin:0 0 10px}b{font-weight:600}
+.eyebrow{font-size:13px;font-weight:600;color:var(--steel);margin:0}
+.lede{font-size:18px;line-height:1.55;color:var(--slate);max-width:44em;margin:0 0 8px}
+.mute{color:var(--steel);font-size:14px}
+code{font:500 .88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--codec);background:rgba(2,74,216,.07);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--pri)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:4px;font-family:inherit;font-size:14px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;line-height:1.3;text-decoration:none;cursor:pointer;white-space:nowrap}
+.pri{background:var(--pri);color:#fff;border:1px solid var(--pri)}.pri:hover,.pri:active{background:var(--pri-p);border-color:var(--pri-p)}
+.sec{background:transparent;color:var(--ink);border:1px solid var(--ink)}.sec:hover{background:var(--surface)}
+.sec-d{background:transparent;color:#fff;border:1px solid #fff}.sec-d:hover{background:rgba(255,255,255,.1)}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.tag{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:3px 10px;border-radius:9999px;background:var(--card);border:1px solid var(--line)}
+.tag::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:currentColor}
+.tag.o{color:var(--tagO)}.tag.g{color:var(--tagG)}.tag.p{color:var(--tagP)}.tag.n{color:var(--steel)}
+
+/* 유틸 띠 + 글자 탭 */
+.util{background:var(--blk);color:#fff;font-size:13px}
+.util .wrap{display:flex;gap:20px;align-items:center;min-height:36px;flex-wrap:wrap}
+.util a{color:#fff;text-decoration:none;opacity:.8}.util a:hover{opacity:1;text-decoration:underline}
+.util .sp{flex:1}
+.top{background:var(--bg);border-bottom:1px solid var(--line);z-index:10;position:relative}
+@media(min-width:900px){.top{position:sticky;top:0}}
+.navrow{display:flex;align-items:center;gap:28px;min-height:68px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);text-decoration:none;font-size:17px}
+.brand i{width:28px;height:28px;border-radius:50%;background:var(--pri);display:grid;place-items:center}
+.brand i::after{content:"";width:12px;height:12px;background:#fff;clip-path:polygon(55% 0,100% 0,45% 100%,0 100%)}
+.links{display:flex;gap:4px;overflow-x:auto;flex:1}
+.links a{flex:none;position:relative;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;padding:0 10px;min-height:68px;display:inline-flex;align-items:center}
+.links a::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--pri);transform:scaleX(0)}
+.links a:hover::after,.links a[aria-current]::after{transform:scaleX(1)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:899px){.links{order:3;flex-basis:100%;margin:0 -10px}.links a{min-height:48px}.navrow{gap:12px}.navrow .acts{margin-left:auto}}
+@media(max-width:520px){.navrow .acts .sec{display:none}.util .hide-s{display:none}}
+
+/* 히어로: 제목 + 제품 카드, 파란 꺾쇠 두 개 */
+.hero{padding:clamp(40px,6vw,72px) 0 clamp(48px,6vw,80px)}
+.hero .head{display:grid;gap:12px 48px;align-items:end;grid-template-columns:1fr}
+@media(min-width:1000px){.hero .head{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.hero .sub{font-size:18px;line-height:1.6;color:var(--slate);margin:0 0 4px;max-width:36em}
+.hero .acts{margin:20px 0 0}
+.pc{position:relative;margin-top:clamp(32px,4vw,48px)}
+@media(min-width:1100px){.pc{margin-left:56px;margin-right:56px}}
+.chev{position:absolute;top:50%;width:64px;height:150px;margin-top:-75px;background:var(--pri);clip-path:polygon(55% 0,100% 0,45% 100%,0 100%);display:none}
+.chev.l{left:-60px}.chev.r{right:-60px}
+@media(min-width:1100px){.chev{display:block}}
+.pcin{position:relative;display:grid;grid-template-columns:1fr;background:var(--card);border-radius:16px;box-shadow:var(--lift2);overflow:hidden}
+@media(min-width:900px){.pcin{grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr)}}
+.pcl{background:var(--surface);padding:clamp(24px,3vw,40px);display:flex;flex-direction:column;gap:18px}
+.pcl .stat{font-size:clamp(64px,7vw,96px);font-weight:500;line-height:.95;letter-spacing:-.03em}
+.pcl .stat small{font-size:.32em;font-weight:600;letter-spacing:0;margin-left:6px;color:var(--steel)}
+.specs{margin:0;display:grid;border-top:1px solid var(--line)}
+.specs div{display:grid;grid-template-columns:5.5em 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.specs dt{color:var(--steel);font-weight:500}.specs dd{margin:0;font-weight:600}
+.specs i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:8px}
+.pcr{padding:clamp(16px,2vw,24px);display:flex;flex-direction:column;justify-content:center}
+.mock{margin:0}
+.mock button,.shot button{all:unset;display:block;width:100%;cursor:zoom-in;border-radius:8px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.mock img,.shot img{display:block;width:100%;height:auto}
+.mock figcaption,.shot figcaption{font-size:13px;color:var(--steel);margin-top:10px}
+.shot{margin:24px 0 8px}.shot button{box-shadow:var(--lift)}
+
+/* 노선도 */
+.card{background:var(--card);border-radius:16px;padding:24px;box-shadow:var(--lift)}
+.mapcard{padding:32px 32px 16px}
+.maphead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:4px}
+.maphead .h{font-size:28px;line-height:1.25;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;font-weight:500;color:var(--char)}.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:26px;height:6px;border-radius:3px;display:inline-block}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig a{cursor:pointer}.fig a:hover text.n{text-decoration:underline}.fig a:focus-visible{outline:none}.fig a:focus-visible circle{stroke-width:6}
+.yb{background:var(--blk);color:#fff;border-radius:16px;padding:32px 36px;margin-top:24px;display:grid;gap:8px 40px}
+@media(min-width:900px){.yb{grid-template-columns:12em 1fr;align-items:start}}
+.yb .cap{font-size:13px;font-weight:600;margin:4px 0 0;color:#b8b8b8}.yb .big{font-size:clamp(18px,1.8vw,21px);line-height:1.6;margin:0;max-width:48em}
+
+/* 카드 격자 */
+.stage{margin:40px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px;margin-top:24px}
+.stage+.grid{margin-top:0}
+.card .sub{color:var(--steel);font-size:13px;font-weight:500;margin:0 0 12px}
+.card .why b,.card .nm b{margin-right:6px}
+.card .nm{font-size:14px;color:var(--slate);border-top:1px solid var(--line2);padding-top:12px;margin:14px 0 0}
+.card p:last-child{margin-bottom:0}
+.tint{padding:28px}
+.tint h3{font-size:20px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px 32px}
+.cols .grid{grid-template-columns:1fr;counter-reset:f;gap:10px}
+.cols .card{counter-increment:f;position:relative;padding:22px 22px 22px 66px}
+.cols .card::before{content:counter(f);position:absolute;left:22px;top:22px;width:28px;height:28px;border-radius:9999px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:600}
+.cols .card h3{font-size:18px;line-height:1.4}
+.h4{font-size:22px;font-weight:500;line-height:1.3;margin:48px 0 14px}
+
+/* 표 */
+.tablecard{padding:0;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}
+th,td{text-align:left;padding:14px 20px;border-bottom:1px solid var(--line2);vertical-align:top}tr:last-child td{border-bottom:0}
+th{font-weight:600;color:var(--steel);font-size:13px;background:var(--surface)}td:first-child{font-weight:600;white-space:nowrap;color:var(--char)}
+.stat .tablecard{margin-top:20px}
+
+/* 질문 */
+.qbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0 12px}
+input[type=search]{font:inherit;font-size:16px;padding:12px 16px;border:1px solid var(--lineS);border-radius:4px;background:var(--card);color:var(--ink);min-height:44px;flex:1 1 260px}
+input[type=search]:focus{outline:none;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.ptab{font-family:inherit;font-size:14px;font-weight:600;line-height:1.5;padding:7px 16px;border-radius:9999px;border:1px solid var(--lineS);background:var(--card);color:var(--char);cursor:pointer;min-height:36px}
+.ptab:hover{border-color:var(--ink)}.ptab[aria-pressed=true]{background:var(--tabOn);color:var(--tabOnT);border-color:var(--tabOn)}
+.qg{margin-top:40px}.qg h3{font-size:22px;font-weight:500;margin:0 0 4px}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:20px 44px 20px 0;font-size:18px;font-weight:600;line-height:1.4;position:relative;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:10px;top:26px;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+details[open] summary::after{transform:translateY(4px) rotate(-135deg)}
+@media(prefers-reduced-motion:no-preference){summary::after{transition:transform .18s ease}html{scroll-behavior:smooth}.links a::after{transition:transform .18s ease}}
+details>div{padding:0 0 22px;max-width:52em;color:var(--char)}details>div p.src{font-size:14px;color:var(--steel)}
+.empty{display:none;color:var(--steel);padding:14px 0}
+footer{background:var(--blk);color:#fff;padding:56px 0 40px}
+footer h2{font-size:28px;margin:0 0 18px}
+footer .pills{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:40px}
+footer .pills a{color:#fff;text-decoration:none;border:1px solid #636363;border-radius:9999px;padding:9px 18px;font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+footer .pills a:hover{border-color:#fff}
+footer p{font-size:14px;color:#b8b8b8;border-top:1px solid #3d3d3d;padding-top:20px;margin:0}
+footer :focus-visible{outline-color:#fff}
+@media(max-width:600px){.card{padding:22px}.tint,.yb{padding:24px}.mapcard{padding:22px 18px 10px}.ptab{min-height:44px}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:10px 16px;border-bottom:1px solid var(--line2)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--steel);font-weight:500}.stack td:empty{display:none}
+ .cols .card{padding:20px 20px 20px 60px}.cols .card::before{left:18px;top:20px}summary{font-size:17px}}
+#zoom{position:fixed;inset:0;z-index:20;background:rgba(20,20,20,.95);display:flex;flex-direction:column}
+#zoom[hidden]{display:none}#zoom .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;color:#fff;font-weight:500}
+#zoom .pane{flex:1;overflow:auto;padding:0 16px 16px}
+#zoom img{display:block;width:2000px;max-width:none;background:#fff;border-radius:8px}
+html{scroll-padding-top:84px}
+
+/* 직접 그린 아키텍처: 아이콘 = 설명 카드 링크 */
+.arch{margin:0}
+.archimg{position:relative;min-width:900px}.archimg img{display:block;width:100%;height:auto}.archimg .hs{position:absolute;border-radius:10px;outline:2px solid transparent;transition:outline-color .15s ease-out,background-color .15s ease-out}.archimg .hs:hover,.archimg .hs:focus-visible{outline-color:var(--serve);background:rgba(16,101,235,.08)}
+.archwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.archsvg{display:block;width:100%;min-width:900px;height:auto;font-family:inherit}
+.archsvg .lane{stroke-width:1}.archsvg .lane.hot{fill:light-dark(rgba(221,91,0,.05),rgba(255,138,61,.07));stroke:light-dark(rgba(221,91,0,.25),rgba(255,138,61,.3))}
+.archsvg .lane.cold{fill:light-dark(rgba(42,157,153,.06),rgba(79,193,188,.07));stroke:light-dark(rgba(42,157,153,.28),rgba(79,193,188,.3))}
+.archsvg .lt{font-size:13px;font-weight:700;fill:var(--ink)}.archsvg .lt.hot{fill:var(--hot)}.archsvg .lt.cold{fill:var(--cold)}
+.archsvg .af{fill:var(--card);stroke:var(--cold);stroke-width:1.2;stroke-dasharray:5 4}.archsvg .aft{font-size:12.5px;font-weight:700;fill:var(--cold)}
+.archsvg .e{fill:none;stroke-width:1.8}.archsvg .e.h{stroke:var(--hot)}.archsvg .e.c{stroke:var(--cold)}.archsvg .e.s{stroke:var(--serve)}.archsvg .e.off{stroke:var(--serve);stroke-dasharray:5 5}.archsvg .e.bad{stroke:#d93025}
+.archsvg .el{font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.archsvg .el.h{fill:var(--hot)}.archsvg .el.c{fill:var(--cold)}.archsvg .el.s,.archsvg .el.off{fill:var(--serve)}.archsvg .el.bad{fill:#d93025}
+.archsvg .nm{font-size:13px;font-weight:700;fill:var(--ink)}.archsvg .sb{font-size:10.5px;font-weight:500;fill:var(--steel)}
+.archsvg .hit{fill:transparent}
+.archsvg .tile{stroke:light-dark(transparent,rgba(255,255,255,.28));stroke-width:1}
+.archsvg .nd{cursor:pointer;outline:none}
+.archsvg .nd:hover .hit,.archsvg .nd:focus-visible .hit{fill:light-dark(rgba(2,74,216,.07),rgba(90,143,255,.14));stroke:var(--pri);stroke-width:1.5}
+.archsvg .nd:hover .nm,.archsvg .nd:focus-visible .nm{fill:var(--pri)}
+.arch figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:13px;color:var(--steel);margin-top:12px}
+.arch figcaption button{all:unset;cursor:pointer;color:var(--pri);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.arch figcaption button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+@media(min-width:900px){.arch .swipe{display:none}}
+.card:target{box-shadow:0 0 0 2px var(--pri),var(--lift2)}
+/* 데이터 층 한눈에 (12/11) */
+.lyr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px;counter-reset:ly}
+.lyr>article{position:relative;background:var(--card);border-radius:16px;padding:22px 20px 20px;box-shadow:var(--lift);border-top:4px solid var(--lc)}
+.lyr>article+article::before{content:"";position:absolute;left:-12px;top:44px;border:6px solid transparent;border-left-color:var(--steel);opacity:.55}
+.lyr .tier{font-size:13px;font-weight:600;color:var(--lc);margin:0}
+.lyr h3{font-size:20px;font-weight:600;margin:2px 0 10px}
+.lyr dl{margin:0;display:grid;gap:8px}
+.lyr dt{font-size:12px;font-weight:600;color:var(--steel)}
+.lyr dd{margin:0;font-size:14px;line-height:1.5;color:var(--slate)}
+.lyr .whyl{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line2);font-size:14px;line-height:1.5}
+.lyr code{font-size:12.5px}
+.trace{margin-top:16px;background:var(--card);border-radius:16px;padding:20px 22px;box-shadow:var(--lift)}
+.trace ol{margin:8px 0 0;padding-left:1.3em;display:grid;gap:6px;font-size:15px;line-height:1.55;color:var(--slate)}
+.trace .rt{margin:12px 0 0;font-size:14px;color:var(--steel)}
+@media (max-width:980px){.lyr{grid-template-columns:repeat(2,minmax(0,1fr))}.lyr>article:nth-child(3)::before{display:none}}
+@media (max-width:560px){.lyr{grid-template-columns:1fr}.lyr>article::before{display:none}}
+
+@media(prefers-reduced-motion:no-preference){.card:target{animation:tg 1.6s ease}}
+@keyframes tg{0%{background:light-dark(#e8efff,#1d2a45)}100%{background:var(--card)}}
+.pcin{grid-template-columns:1fr!important}
+.pcr{order:-1;padding:clamp(16px,2.4vw,28px)}
+@media(min-width:900px){.pcl{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);align-items:center;gap:12px 40px}.pcl .eyebrow{grid-column:1}.pcl .stat{grid-column:1;grid-row:2}.pcl .specs{grid-column:2;grid-row:1/3;grid-template-columns:1fr 1fr;column-gap:32px}}
+
+.infrasvg .bx{fill:none;stroke-width:1.2}.infrasvg .bt{font-size:12.5px;font-weight:700}
+.infrasvg .bx.cloud{stroke:var(--ink)}.infrasvg .bt.cloud{fill:var(--ink)}
+.infrasvg .bx.region{stroke:var(--cold);stroke-dasharray:5 4}.infrasvg .bt.region{fill:var(--cold)}
+.infrasvg .bx.vpc{stroke:#8C4FFF;stroke-width:1.5}.infrasvg .bt.vpc{fill:#8C4FFF}
+.infrasvg .bx.az{stroke:var(--serve);stroke-dasharray:4 4}.infrasvg .bt.az{fill:var(--serve)}
+.infrasvg .bx.pub{fill:light-dark(rgba(122,161,22,.09),rgba(122,161,22,.12));stroke:light-dark(rgba(122,161,22,.5),rgba(150,190,40,.45))}.infrasvg .bt.pub{fill:light-dark(#4d6b0a,#a8cf3a)}
+.infrasvg .bx.pri{fill:light-dark(rgba(42,157,153,.08),rgba(79,193,188,.1));stroke:light-dark(rgba(42,157,153,.45),rgba(79,193,188,.4))}.infrasvg .bt.pri{fill:var(--cold)}
+.infrasvg .bx.svc,.infrasvg .bx.ext{stroke:var(--lineS);stroke-dasharray:4 4}.infrasvg .bt.svc,.infrasvg .bt.ext{fill:var(--char)}
+.infrasvg .e.k{stroke:var(--ink)}.infrasvg .e.m,.infrasvg .e.md{stroke:#C925D1}.infrasvg .e.md{stroke-dasharray:5 4}.infrasvg .e.p{stroke:#8C4FFF}.infrasvg .e.b{stroke:var(--serve)}.infrasvg .e.pk{stroke:#E7157B}
+.infrasvg .el.k{fill:var(--ink)}.infrasvg .el.m,.infrasvg .el.md{fill:#C925D1}.infrasvg .el.p{fill:#8C4FFF}.infrasvg .el.b{fill:var(--serve)}.infrasvg .el.pk{fill:#E7157B}
+.infrasvg{min-width:960px}
+.archcard{background:var(--card);border-radius:16px;box-shadow:var(--lift);padding:clamp(16px,2.4vw,28px);margin:24px 0 8px}
+
+.bdrawer[hidden],.bscrim[hidden],.lv[hidden]{display:none!important}
+#board .bchips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}#board .bchips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#board .ptab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bd{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:12px;align-items:start}
+.bmain{min-width:0}.bflow{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:2px 2px 6px}
+.btop{align-items:center;margin-bottom:8px}.bdown{font-size:12px;color:var(--steel);margin-left:10px;white-space:nowrap}
+.bn{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;flex:none;padding:6px 2px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:opacity .15s}
+.bn:hover .bi{transform:translateY(-2px)}.bn:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.bn.on .bi{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--pri)}
+.bi{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;letter-spacing:-.02em;transition:transform .15s}
+.k-ink{background:#3d3d3d}.k-net{background:#7a4be0}.k-sec{background:#d13a3a}.k-int{background:#d6297a}.k-cmp{background:#e07000}.k-ana{background:#6b4fd8}.k-db{background:#3b52d4}.k-sto{background:#4e8a12}.k-mgt{background:#c2185b}.k-gh{background:#24292f}
+.bl{font-size:12px;line-height:1.3;text-align:center;color:var(--ink);font-weight:600}.bl small{display:block;font-weight:400;color:var(--steel);font-size:11px}
+.lv{font-size:10.5px;font-weight:700;line-height:1.3;padding:2px 6px;border-radius:9999px;background:light-dark(#e3f4e1,#1f3a1c);color:light-dark(#1d6b12,#8fd47a);white-space:nowrap}
+.lv.bad{background:light-dark(#fde6e3,#4a1f1a);color:light-dark(#b3261e,#ff9a8f)}
+.ba{flex:none;width:18px;height:0;border-top:1.5px solid var(--lineS);margin-top:27px;position:relative}.ba::after{content:"";position:absolute;right:-1px;top:-5px;border:4.5px solid transparent;border-left:6px solid var(--lineS)}
+.bsep{flex:none;width:28px}
+.baws{border:1.5px solid var(--ink);border-radius:12px;padding:12px;background:var(--card)}
+.bcap{font-weight:700;font-size:14px;margin:0 0 10px}.bcap span{font-weight:500;color:var(--steel);font-size:12px;margin-left:8px}
+.blane{border-radius:10px;padding:8px 8px 4px;margin-bottom:10px;border:1.5px solid}.blane.r{border-color:color-mix(in srgb,var(--hot) 55%,transparent);background:color-mix(in srgb,var(--hot) 5%,transparent)}.blane.b{border-color:color-mix(in srgb,var(--cold) 60%,transparent);background:color-mix(in srgb,var(--cold) 6%,transparent)}
+.lcap{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--char)}.blane.r .lcap{color:var(--hot)}.blane.b .lcap{color:var(--cold)}
+.bsub{opacity:.95;border-top:1px dashed var(--line);margin-top:2px;padding-top:6px}
+.bvpc{border:1.5px solid #3e8f2a;border-radius:10px;padding:8px;margin-bottom:10px}
+.vcap{margin:0 0 6px;font-size:13px;font-weight:700;color:#2f7a1f}.vcap span{font-weight:500;color:var(--steel);font-size:12px;margin-left:6px}
+.vtop{display:flex;justify-content:center;gap:24px;margin-bottom:6px}
+.azg{display:grid;grid-template-columns:1fr 104px 1fr;gap:8px}
+.azc{margin:0;font-size:12px;font-weight:700;color:var(--steel)}
+.sn{position:relative;border-radius:8px;padding:22px 4px 6px;min-height:96px}.snc{position:absolute;top:5px;left:8px;font-size:11px;font-weight:600}
+.sn.pub{background:color-mix(in srgb,#4e8a12 8%,transparent);border:1.5px solid color-mix(in srgb,#4e8a12 45%,transparent)}.sn.pub .snc{color:#3c7a0e}
+.sn.pri{background:color-mix(in srgb,#3b52d4 7%,transparent);border:1.5px dashed color-mix(in srgb,#3b52d4 45%,transparent)}.sn.pri .snc{color:#3b52d4}
+.snr{display:flex;justify-content:center;flex-wrap:wrap}
+.bridge{display:flex;align-items:center;justify-content:center}.maz{font-size:11px;color:var(--steel);text-align:center;border-top:1.5px dashed var(--lineS);padding-top:4px;width:100%}
+.bops{border:1.5px dashed var(--lineS);border-radius:10px;padding:8px}.wrapf{flex-wrap:wrap;overflow:visible}
+.bext{border:1.5px solid var(--ink);border-radius:12px;padding:12px 6px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:6px}.bext .bcap{text-align:center}.bext .bn{width:120px}
+.bnote{font-size:14px;color:var(--steel);margin:14px 0 0}
+#board.flt .bn{opacity:.22}#board.flt .bn.hit{opacity:1}
+.bscrim{position:fixed;inset:0;background:rgba(20,20,20,.42);z-index:40}
+.bdrawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--card);color:var(--ink);z-index:41;box-shadow:var(--lift2);display:flex;flex-direction:column;animation:bin .2s ease}
+@keyframes bin{from{transform:translateX(40px);opacity:0}}
+.bdh{display:flex;justify-content:space-between;gap:12px;padding:20px 20px 14px;border-bottom:1px solid var(--line)}.bdh h3{margin:0;font-size:20px}
+.bdk{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--pri)}
+.bdx{flex:none;width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--char);font-size:16px;cursor:pointer}
+.bdb{padding:16px 20px 32px;overflow:auto}.bdb .f{margin:0 0 18px}.bdb .fl{margin:0 0 6px;font-size:12px;font-weight:700;color:var(--steel)}
+.bdb .fv{margin:0;font-size:15px;line-height:1.65;color:var(--char)}.bdb .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;word-break:break-word}
+.bdb .pt{border-left:2px solid var(--pri);padding-left:12px;margin:0 0 12px}.bdb .pt b{display:block;font-size:14px;margin-bottom:2px}.bdb .pt span{font-size:14px;line-height:1.6;color:var(--char)}
+.bdb .warn{font-size:14px;line-height:1.5;padding:8px 12px;border-radius:8px;background:light-dark(#fff6e0,#3a2f12);color:light-dark(#7a5200,#f2c86b);margin:0 0 6px}
+.bdb .lk{display:flex;flex-wrap:wrap;gap:8px}.bdb .lk a{font-size:14px;font-weight:600;color:var(--pri);text-decoration:none;border:1px solid var(--lineS);border-radius:9999px;padding:6px 14px}
+.bdb .livev{font-size:15px;font-weight:700;color:light-dark(#1d6b12,#8fd47a)}
+@media(max-width:1100px){.bd{grid-template-columns:1fr}.bext{flex-direction:row;flex-wrap:wrap;justify-content:center}.bext .bcap{width:100%}}
+@media(max-width:700px){.azg{grid-template-columns:1fr}.azg>.azc,.azg>span{display:none}.bridge{min-height:0}.sn{min-height:0}
+.bdrawer{top:auto;left:0;width:auto;max-height:84vh;border-radius:16px 16px 0 0;animation:bup .2s ease}@keyframes bup{from{transform:translateY(40px);opacity:0}}
+.bn{width:84px}.bext .bn{width:96px}}
+#qa [data-s]{color:light-dark(#1d6b12,#8fd47a)}.stag.live{border-color:light-dark(#8fce7a,#3c7a0e);color:light-dark(#1d6b12,#8fd47a)}.stag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9999px;border:1px solid var(--lineS);color:var(--char);margin-right:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<div class="util"><div class="wrap"><span>국내선 지연 정보 · 발표 해설</span><a href="/arch/qa">질문 있는 버전</a><span class="sp"></span><a href="#map">노선도</a></div></div>
+<header class="top"><div class="wrap navrow">
+  <a class="brand" href="#"><i aria-hidden="true"></i>아키텍처 해설</a>
+  <div class="acts"><button type="button" class="btn sec" data-z="/arch/pipeline.webp" data-t="데이터 파이프라인 아키텍처 (원본 그림)">원본 그림</button></div>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="head">
+    <div><p class="eyebrow" id="upd-eyebrow">AWS 매시 자동 확인</p>
+    <h1>제때<span>데이터는 두 길로 흘러요</span></h1></div>
+    <div><p class="sub">위 줄은 매일 새벽 어제까지를 다시 정리하는 배치, 아래 줄은 지금 떠 있는 비행기를 30초~10분 안에 보는 실시간이에요. 두 길 모두 브론즈(수집) → 실버(정제) → 골드(서빙 데이터)를 지나 웹 대시보드에서 만나요.</p>
+    <div class="acts"><a class="btn pri" href="#board">인프라 지도</a><a class="btn sec" href="#map">노선도 보기</a><a class="btn sec" href="#check">그림과 실제</a></div></div>
+  </div>
+  <div class="pc">
+    <span class="chev l" aria-hidden="true"></span><span class="chev r" aria-hidden="true"></span>
+    <div class="pcin">
+      <div class="pcl">
+        <p class="eyebrow">가장 빠른 수집 간격</p>
+        <div class="stat">30<small>초</small></div>
+        <dl class="specs">
+          <div><dt>실시간</dt><dd><i style="background:var(--hot)"></i>Lambda → Kinesis → Flink → DynamoDB</dd></div>
+          <div><dt>배치</dt><dd><i style="background:var(--cold)"></i>매일 03:00 Airflow · Glue · dbt → RDS</dd></div>
+          <div><dt>서빙</dt><dd><i style="background:var(--serve)"></i>ECS Fargate Next.js가 RDS 집계를 읽음</dd></div>
+          <div><dt>지금</dt><dd>웹이 DynamoDB 실시간 상태·위치를 읽음 (12/9~)</dd></div>
+        </dl>
+      </div>
+      <div class="pcr"><figure class="arch"><div class="archwrap"><div class="archimg"><img src="/arch/pipeline.webp" width="1666" height="824" alt="제때 데이터 파이프라인 아키텍처: 데이터 소스, 브론즈 수집, 실버 정제, 골드 서빙 데이터, ML·서비스·알림" loading="eager"><a class="hs" href="#batchlambda" style="left:12.67%;top:28.16%;width:5.64%;height:14.44%" aria-label="배치 수집 Lambda 설명으로 이동" title="배치 수집 Lambda · 누르면 설명"></a><a class="hs" href="#raw" style="left:23.47%;top:28.16%;width:3.84%;height:11.53%" aria-label="S3 원본 설명으로 이동" title="S3 원본 · 누르면 설명"></a><a class="hs" href="#scheduler" style="left:12.33%;top:85.44%;width:6.30%;height:11.53%" aria-label="Scheduler 설명으로 이동" title="Scheduler · 누르면 설명"></a><a class="hs" href="#lambda" style="left:11.58%;top:68.20%;width:7.80%;height:11.53%" aria-label="수집 Lambda 설명으로 이동" title="수집 Lambda · 누르면 설명"></a><a class="hs" href="#kinesis" style="left:21.31%;top:68.20%;width:8.16%;height:14.44%" aria-label="Kinesis 설명으로 이동" title="Kinesis · 누르면 설명"></a><a class="hs" href="#state" style="left:23.71%;top:82.89%;width:3.36%;height:10.56%" aria-label="S3 상태·원본 설명으로 이동" title="S3 상태·원본 · 누르면 설명"></a><a class="hs" href="#glue" style="left:32.41%;top:28.16%;width:5.76%;height:11.53%" aria-label="Glue ETL 설명으로 이동" title="Glue ETL · 누르면 설명"></a><a class="hs" href="#ge" style="left:40.40%;top:28.64%;width:5.64%;height:10.56%" aria-label="품질 검증 설명으로 이동" title="품질 검증 · 누르면 설명"></a><a class="hs" href="#tables" style="left:48.20%;top:28.16%;width:6.00%;height:11.53%" aria-label="S3 Tables 설명으로 이동" title="S3 Tables · 누르면 설명"></a><a class="hs" href="#ge" style="left:41.30%;top:42.72%;width:3.84%;height:11.53%" aria-label="S3 격리 설명으로 이동" title="S3 격리 · 누르면 설명"></a><a class="hs" href="#flink" style="left:38.69%;top:68.20%;width:8.82%;height:11.53%" aria-label="Managed Flink 설명으로 이동" title="Managed Flink · 누르면 설명"></a><a class="hs" href="#athena" style="left:57.56%;top:28.16%;width:4.56%;height:11.53%" aria-label="Athena · dbt 설명으로 이동" title="Athena · dbt · 누르면 설명"></a><a class="hs" href="#rds" style="left:69.93%;top:42.72%;width:3.84%;height:11.53%" aria-label="RDS 설명으로 이동" title="RDS · 누르면 설명"></a><a class="hs" href="#dynamo" style="left:62.42%;top:68.20%;width:6.96%;height:11.53%" aria-label="DynamoDB 설명으로 이동" title="DynamoDB · 누르면 설명"></a><a class="hs" href="#quicksight" style="left:78.09%;top:20.39%;width:6.84%;height:10.56%" aria-label="QuickSight 설명으로 이동" title="QuickSight · 누르면 설명"></a><a class="hs" href="#serve" style="left:94.24%;top:44.05%;width:4.08%;height:10.56%" aria-label="사용자 설명으로 이동" title="사용자 · 누르면 설명"></a><a class="hs" href="#eventbridge" style="left:78.33%;top:83.98%;width:7.56%;height:11.53%" aria-label="EventBridge 설명으로 이동" title="EventBridge · 누르면 설명"></a><a class="hs" href="#sns" style="left:86.79%;top:83.98%;width:3.84%;height:11.53%" aria-label="SNS 설명으로 이동" title="SNS · 누르면 설명"></a><a class="hs" href="#alarm" style="left:91.06%;top:83.98%;width:7.80%;height:11.53%" aria-label="알림 Lambda 설명으로 이동" title="알림 Lambda · 누르면 설명"></a><a class="hs" href="#alarm" style="left:89.92%;top:64.08%;width:6.60%;height:6.31%" aria-label="Slack 설명으로 이동" title="Slack · 누르면 설명"></a><a class="hs" href="#athena" style="left:57.98%;top:39.08%;width:1.80%;height:3.64%" aria-label="dbt 설명으로 이동" title="dbt · 누르면 설명"></a><a class="hs" href="#scheduler" style="left:12.33%;top:13.59%;width:6.30%;height:11.04%" aria-label="Scheduler 설명으로 이동" title="Scheduler · 누르면 설명"></a><a class="hs" href="#sources" style="left:1.86%;top:23.03%;width:5.64%;height:10.19%" aria-label="공항공사 운항 설명으로 이동" title="공항공사 운항 · 누르면 설명"></a><a class="hs" href="#sources" style="left:1.26%;top:54.31%;width:6.84%;height:13.10%" aria-label="실시간 항공기 위치 설명으로 이동" title="실시간 항공기 위치 · 누르면 설명"></a><a class="hs" href="#sources" style="left:1.86%;top:68.97%;width:5.64%;height:10.19%" aria-label="공항공사 운항 설명으로 이동" title="공항공사 운항 · 누르면 설명"></a><a class="hs" href="#sources" style="left:1.26%;top:80.96%;width:6.84%;height:10.19%" aria-label="항공기상청 설명으로 이동" title="항공기상청 · 누르면 설명"></a><a class="hs" href="#sources" style="left:0.51%;top:35.74%;width:8.35%;height:12.62%" aria-label="항공정보포털 설명으로 이동" title="항공정보포털 · 누르면 설명"></a><a class="hs" href="#airflow" style="left:69.42%;top:28.16%;width:4.86%;height:11.53%" aria-label="Airflow 설명으로 이동" title="Airflow · 누르면 설명"></a><a class="hs" href="#nextjs" style="left:84.88%;top:42.72%;width:6.82%;height:13.23%" aria-label="웹 대시보드 설명으로 이동" title="웹 대시보드 · 누르면 설명"></a></div></div><figcaption><span>아이콘을 누르면 설명으로 이동</span><span class="swipe">옆으로 밀어 보기</span><button type="button" data-z="/arch/pipeline.webp" data-t="데이터 파이프라인 아키텍처 (원본 그림)">원본 그림 보기</button></figcaption></figure></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="layers" style="padding-top:clamp(32px,4vw,48px)"><div class="wrap">
+  <p class="eyebrow">데이터 층 한눈에</p>
+  <h2>받은 그대로 → 다듬은 표 → 답이 되는 표</h2>
+  <p class="lede">배치 경로는 세 층으로 쌓아요. 아래 층은 지우지 않고 위 층은 언제든 아래 층에서 다시 만들 수 있어요. 흔히 말하는 Bronze · Silver · Gold 구조예요.</p>
+  <div class="lyr">
+    <article style="--lc:#a8743f"><p class="tier">Bronze · 원본</p><h3>S3 <code>raw/</code></h3>
+      <dl><div><dt>무엇</dt><dd>API 응답을 손대지 않고 gzip JSON으로. <code>raw/&lt;소스&gt;/&lt;데이터셋&gt;/dt=YYYYMMDD/</code></dd></div>
+      <div><dt>누가 넣나</dt><dd>수집 Lambda(바뀐 행) · 배치 수집 Lambda(지난 3일 재조회) · 포털 월간</dd></div>
+      <div><dt>카탈로그</dt><dd><code>assac_raw</code> 11개 표: kac · icn · adsb · metar · taf · warning · airportal …</dd></div></dl>
+      <p class="whyl"><b>왜</b> 다시 못 받는 데이터라서요. 계산을 고쳐도, 배치가 실패해도 여기서 다시 돌려요.</p></article>
+    <article style="--lc:#7d8794"><p class="tier">Silver · 정제</p><h3>S3 <code>clean/</code></h3>
+      <dl><div><dt>무엇</dt><dd>한 운항 = 한 줄 parquet. 시각은 한국 시간, 중복 제거, 지연(분) 계산, 같은 기체 앞 편 연결(회전 테이블)</dd></div>
+      <div><dt>누가 만드나</dt><dd>Glue 잡. 매일 03:00 ADS-B 정제 → 회전 → 품질 검사(Airflow가 순서대로), 매달 7일 포털 정제</dd></div>
+      <div><dt>카탈로그</dt><dd><code>assac_airportal_clean.flight_clean</code> · <code>assac_kac_clean.kac_rotation</code> 등</dd></div></dl>
+      <p class="whyl"><b>왜</b> 품질 검사 6개 규칙을 여기서 걸러요. 걸린 줄은 격리 폴더로 보내고 위 층으로 안 올려요.</p></article>
+    <article style="--lc:#b08d1a"><p class="tier">Gold · 마트</p><h3>S3 Tables (Iceberg)</h3>
+      <dl><div><dt>무엇</dt><dd>질문 하나에 표 하나. 날짜×노선×시간대 지연, 지연 원인, 앞 편 영향, 준비 시간, 줄줄이 지연</dd></div>
+      <div><dt>누가 만드나</dt><dd>dbt가 Athena에서 SQL을 순서대로 돌리고 테스트 (<code>mart_historical_*</code>, <code>mart_kac_*</code>)</dd></div>
+      <div><dt>분석용 뷰</dt><dd>Athena <code>mart</code> DB 뷰 7개: <code>qs_flight_dep</code> · <code>qs_rotation</code> · <code>qs_wx_lift</code> …</dd></div></dl>
+      <p class="whyl"><b>왜</b> Iceberg는 커밋 단위라 쓰는 중에 읽어도 반쪽 데이터가 안 보이고 날짜 범위만 갈아 끼워요.</p></article>
+    <article style="--lc:var(--serve)"><p class="tier">보는 곳</p><h3>RDS · QuickSight</h3>
+      <dl><div><dt>웹</dt><dd>Airflow가 마트 결과를 RDS PostgreSQL에 날짜별로 바꿔 넣고 웹은 RDS만 읽어요</dd></div>
+      <div><dt>분석</dt><dd>Athena 뷰 → SPICE에 매일 05:00 적재 → QuickSight</dd></div>
+      <div><dt>실시간</dt><dd>층을 거치지 않아요. Kinesis → Flink → DynamoDB 최신 상태 한 건. 받은 원본은 raw에도 남겨 다음 날 배치가 다시 씀</dd></div></dl>
+      <p class="whyl"><b>왜 옮기나</b> Athena는 질의마다 몇 초, 읽은 만큼 요금. 승객 화면은 미리 집계한 RDS·SPICE를 바로 읽어요.</p></article>
+  </div>
+  <div class="trace"><p class="eyebrow">비행기 한 편이 지나가는 길 (예: KE1157)</p>
+    <ol><li>공항공사 API가 1분마다 바뀐 상태를 주고 새벽엔 지난 3일을 다시 받아요. 항공정보포털은 매달 지난달 기록을 줘요 → 받은 그대로 <code>raw/kac/</code> · <code>raw/airportal/</code></li>
+    <li>Glue가 같은 편의 여러 응답을 한 줄로 합치고 실제−예정으로 지연(분)을 구하고 같은 기체의 앞 편을 붙여요 → <code>clean/</code> (회전 테이블 · <code>flight_clean</code>)</li>
+    <li>품질 검사를 통과하면 dbt가 "김포→제주 · 오전 8시 · 늦은 비율", "앞 편이 늦으면 몇 분 따라 늦나" 같은 집계에 더해요 → Iceberg 마트</li>
+    <li>Airflow가 집계를 RDS에 넣으면 웹 카드(예약할 때 · 분석)가 되고 SPICE가 05:00에 가져가면 QuickSight 차트가 돼요</li></ol>
+    </div>
+</div></section>
+
+<section class="band" id="board"><div class="wrap">
+  <p class="eyebrow">인프라 지도</p>
+  <h2>박스를 누르면 실제 설정과 이유가 나와요</h2>
+  <p class="lede">팀 저장소 코드와 AWS 읽기 전용 조회 기준이에요. 초록 띠가 붙은 박스는 1시간마다 AWS에서 다시 읽은 값이에요<span class="upd-at"></span>.</p>
+  <div class="bchips" role="group" aria-label="경로 강조">
+    <button type="button" class="ptab" data-f="" aria-pressed="true">전체</button>
+    <button type="button" class="ptab" data-f="r" aria-pressed="false"><i style="background:var(--hot)"></i>실시간</button>
+    <button type="button" class="ptab" data-f="b" aria-pressed="false"><i style="background:var(--cold)"></i>배치</button>
+    <button type="button" class="ptab" data-f="s" aria-pressed="false"><i style="background:var(--serve)"></i>서빙</button>
+    <button type="button" class="ptab" data-f="d" aria-pressed="false"><i style="background:#6b4fd8"></i>배포</button>
+  </div>
+  <div class="bd">
+    <div class="bmain">
+      <div class="bflow btop"><button type="button" class="bn" data-id="user" data-p="s"><span class="bi k-ink">👤</span><span class="bl">사용자</span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="r53" data-p="s"><span class="bi k-net">53</span><span class="bl">Route 53<small>assac.cloud</small></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="acm" data-p="s" data-live="acm"><span class="bi k-sec">🔒</span><span class="bl">ACM<small>HTTPS 443</small></span><span class="lv" hidden></span></button><span class="bdown">ALB로 ↓</span></div>
+      <div class="baws">
+        <p class="bcap">AWS Cloud <span>서울 리전 ap-northeast-2</span></p>
+        <div class="blane r"><p class="lcap">실시간 · 리전 서비스</p>
+          <div class="bflow"><button type="button" class="bn" data-id="sched" data-p="r b" data-live="sched"><span class="bi k-int">⏱</span><span class="bl">Scheduler<small>1분·10분</small></span><span class="lv" hidden></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="lambda" data-p="r"><span class="bi k-cmp">λ</span><span class="bl">수집 Lambda<small>바뀐 행만</small></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="kinesis" data-p="r" data-live="kinesis"><span class="bi k-ana">KDS</span><span class="bl">Kinesis<small>샤드 1 · 24h</small></span><span class="lv" hidden></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="flink" data-p="r" data-live="flink"><span class="bi k-ana">FL</span><span class="bl">Managed Flink<small>기체별 상태</small></span><span class="lv" hidden></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="ddb" data-p="r s" data-live="ddb"><span class="bi k-db">DDB</span><span class="bl">DynamoDB<small>v8 · TTL</small></span><span class="lv" hidden></span></button></div>
+          <div class="bflow bsub"><button type="button" class="bn" data-id="state" data-p="r"><span class="bi k-sto">S3</span><span class="bl">S3<small>state · raw · archive</small></span></button><span class="bsep"></span><button type="button" class="bn" data-id="evb" data-p="r" data-live="evb"><span class="bi k-int">EB</span><span class="bl">EventBridge<small>30분 규칙</small></span><span class="lv" hidden></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="sns" data-p="r"><span class="bi k-int">SNS</span><span class="bl">SNS<small>팬아웃</small></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="alambda" data-p="r"><span class="bi k-cmp">λ</span><span class="bl">알림 Lambda<small>→ Slack</small></span></button></div>
+        </div>
+        <div class="blane b"><p class="lcap">배치 · 매일 02:30 재수집 → 03:00 Airflow</p>
+          <div class="bflow"><button type="button" class="bn" data-id="rawb" data-p="b"><span class="bi k-sto">S3</span><span class="bl">S3 raw<small>dt 파티션</small></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="glue" data-p="b" data-live="glue"><span class="bi k-ana">GL</span><span class="bl">Glue<small>ADS-B · 회전</small></span><span class="lv" hidden></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="ge" data-p="b" data-live="ge"><span class="bi k-ana">GE</span><span class="bl">품질 검사<small>규칙 6개</small></span><span class="lv" hidden></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="clean" data-p="b"><span class="bi k-sto">S3</span><span class="bl">S3 clean<small>· quarantine</small></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="athena" data-p="b"><span class="bi k-ana">dbt</span><span class="bl">Athena + dbt<small>S3 Tables 마트</small></span></button><span class="ba" aria-hidden="true"></span><button type="button" class="bn" data-id="qs" data-p="b"><span class="bi k-ana">QS</span><span class="bl">QuickSight<small>SPICE 05:00</small></span></button></div>
+          <div class="bflow bsub"><button type="button" class="bn" data-id="catalog" data-p="b"><span class="bi k-ana">CAT</span><span class="bl">Data Catalog<small>표 정의</small></span></button></div>
+        </div>
+        <div class="bvpc"><p class="vcap">VPC 10.0.0.0/16 <span>NAT 없음 · 퍼블릭 서브넷 + 보안 그룹</span></p>
+          <div class="vtop"><button type="button" class="bn" data-id="igw" data-p="s"><span class="bi k-net">IGW</span><span class="bl">Internet Gateway</span></button></div>
+          <div class="azg">
+            <p class="azc">가용 영역 a</p><span></span><p class="azc">가용 영역 c</p>
+            <div class="sn pub"><span class="snc">퍼블릭 a · 10.0.1.0/24</span><div class="snr"><button type="button" class="bn" data-id="af1" data-p="b" data-live="af"><span class="bi k-cmp">AF</span><span class="bl">Airflow EC2<small>#1</small></span><span class="lv" hidden></span></button><button type="button" class="bn" data-id="ecs" data-p="s" data-live="ecs"><span class="bi k-cmp">ECS</span><span class="bl">Fargate<small>Next.js</small></span><span class="lv" hidden></span></button></div></div>
+            <div class="bridge"><button type="button" class="bn" data-id="alb" data-p="s" data-live="alb"><span class="bi k-net">ALB</span><span class="bl">ALB<small>443 · a·c</small></span><span class="lv" hidden></span></button></div>
+            <div class="sn pub"><span class="snc">퍼블릭 c · 10.0.2.0/24</span><div class="snr"><button type="button" class="bn" data-id="af1" data-p="b" data-live="af"><span class="bi k-cmp">AF</span><span class="bl">Airflow EC2<small>#2</small></span><span class="lv" hidden></span></button><button type="button" class="bn" data-id="ecs" data-p="s" data-live="ecs"><span class="bi k-cmp">ECS</span><span class="bl">Fargate<small>서브넷만</small></span><span class="lv" hidden></span></button></div></div>
+            <div class="sn pri"><span class="snc">프라이빗 a · 10.0.11.0/24</span><div class="snr"><button type="button" class="bn" data-id="rds1" data-p="b s" data-live="rds"><span class="bi k-db">RDS</span><span class="bl">RDS 주<small>PostgreSQL</small></span><span class="lv" hidden></span></button></div></div>
+            <div class="bridge"><span class="maz">Multi-AZ<br>동기 복제</span></div>
+            <div class="sn pri"><span class="snc">프라이빗 c · 10.0.12.0/24</span><div class="snr"><button type="button" class="bn" data-id="rds2" data-p="s" data-live="rds"><span class="bi k-db">RDS</span><span class="bl">RDS 대기<small>Standby</small></span><span class="lv" hidden></span></button></div></div>
+          </div>
+        </div>
+        <div class="bops"><p class="lcap">운영 · 보안</p><div class="bflow wrapf"><button type="button" class="bn" data-id="cw" data-p="r b s" data-live="alarms"><span class="bi k-mgt">CW</span><span class="bl">CloudWatch<small>경보</small></span><span class="lv" hidden></span></button><button type="button" class="bn" data-id="ssm" data-p="r b s"><span class="bi k-mgt">PS</span><span class="bl">Parameter Store<small>비밀값</small></span></button><button type="button" class="bn" data-id="budget" data-p="" data-live="cost"><span class="bi k-mgt">$</span><span class="bl">Budgets<small>예산 345달러</small></span><span class="lv" hidden></span></button><button type="button" class="bn" data-id="ecr" data-p="d"><span class="bi k-cmp">ECR</span><span class="bl">ECR<small>웹 이미지</small></span></button></div></div>
+      </div>
+    </div>
+    <aside class="bext"><p class="bcap">AWS 밖</p>
+      <button type="button" class="bn" data-id="src" data-p="r b"><span class="bi k-ink">API</span><span class="bl">공공 API · ADS-B<small>운항 · 기상 · 포털</small></span></button>
+      <button type="button" class="bn" data-id="gh" data-p="d"><span class="bi k-gh">GH</span><span class="bl">GitHub Actions<small>OIDC · 키 없음</small></span></button>
+      <button type="button" class="bn" data-id="slack" data-p="r"><span class="bi k-ink">#</span><span class="bl">Slack<small>지연 알림</small></span></button>
+      <button type="button" class="bn" data-id="mail" data-p="r b"><span class="bi k-ink">✉</span><span class="bl">메일<small>경보 담당자 · 예산 팀</small></span></button>
+    </aside>
+  </div>
+  <p class="bnote">같은 이름이 두 번 나오는 박스(Airflow·Fargate)는 영역마다 놓인 것이고 설명은 같아요. 웹 작업 수는 Fargate 박스의 초록 띠를 보세요.</p>
+</div></section>
+<div class="bscrim" id="bscrim" hidden></div>
+<aside class="bdrawer" id="bdrawer" role="dialog" aria-modal="true" aria-labelledby="bdt" hidden>
+  <div class="bdh"><div><p class="bdk" id="bdk"></p><h3 id="bdt"></h3></div><button type="button" class="bdx" id="bdx" aria-label="닫기">✕</button></div>
+  <div class="bdb" id="bdb"></div>
+</aside>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="card mapcard">
+    <div class="maphead"><h2 class="h">데이터가 지나가는 길</h2>
+      <div class="legend">
+        <span><i style="background:var(--hot)"></i>실시간 (Hot)</span>
+        <span><i style="background:var(--cold)"></i>배치 (Cold)</span>
+        <span><i style="background:var(--serve)"></i>서빙</span>
+        <span><i style="background:repeating-linear-gradient(90deg,var(--ana) 0 6px,transparent 6px 10px)"></i>분석·대량 처리</span>
+      </div></div>
+    <p class="mute" style="margin:0 0 4px">역을 누르면 설명으로 이동</p>
+    <div class="fig" id="map" role="img" aria-label="실시간 경로와 배치 경로 노선도"><svg id="mapsvg"></svg></div>
+  </div>
+  <div class="yb"><p class="cap">발표 첫 문장</p><p class="big">수집은 Lambda가 하고 실시간은 Kinesis → Flink → DynamoDB로 흘러 지연을 바로 감지해요. 배치는 Airflow가 매일 03:00에 Glue 정제·품질 검사·dbt 마트를 돌려 RDS에 넣어요. 화면은 ECS의 Next.js가 지난 패턴은 RDS에서, 지금 상태와 위치는 DynamoDB에서 읽어요.</p></div>
+</div></section>
+
+
+<main>
+<section class="band alt" id="sources"><div class="wrap">
+  <h2>① 데이터 소스</h2>
+  <p class="lede">무엇을 받는지가 곧 무엇을 답할 수 있는지예요. 실시간 3개, 배치 2개.</p>
+  <div class="grid">
+      <article class="card tint t1"><h3>ADS-B 항적</h3><p class="sub">adsb.fi · OpenSky · 30초</p><p>비행기가 스스로 쏘는 위치 신호예요. 위치·고도·속도가 들어 있어서 지도의 비행기 위치와 이륙·착륙 시각 추정에 써요.</p><p class="nm"><b>우리 숫자</b>이륙 추정 31%, 착륙 추정 42% 편에 붙음. 제주는 낮은 고도 수신이 약함</p></article>
+      <article class="card tint t2"><h3>공항 운항 API</h3><p class="sub">인천공항 · 한국공항공사 · 1분</p><p>편명별 예정·실제 시각과 기체 등록번호예요. 등록번호가 있어야 같은 비행기가 하루에 탄 편을 이을 수 있어요.</p><p class="nm"><b>주의</b>등록번호 API는 15일 전까지만 조회돼서 매일 받아 S3에 쌓아요</p></article>
+      <article class="card tint t5"><h3>METAR 기상</h3><p class="sub">기상청 항공기상 API · 10분</p><p>공항 정시 관측 전문(바람·시정·구름·현재 날씨)과 공항경보예요. 출발 예정 시각에 맞춰 편마다 붙여요.</p></article>
+      <article class="card tint t3"><h3>운항 API 재조회</h3><p class="sub">지난 3일 · 매일 02:30</p><p>실제 시각은 늦게 채워지기도 해서 공항공사는 3일 전, 인천은 2일 전까지 다시 받아요. 수집이 잠깐 끊겨도 여기서 메워져요.</p></article>
+      <article class="card tint t4"><h3>항공정보포털</h3><p class="sub">2020년~ · 매월 1일</p><p>월별 운항 기록과 지연 사유 코드예요. 몇 년치 패턴(시간대·항공사·날씨)을 보는 원천이에요.</p><p class="nm"><b>우리 숫자</b>원본 515만 행(v2), 사유 코드 196종을 분류 사전으로 묶음</p></article>
+  </div>
+</div></section>
+
+<section class="band" id="hot"><div class="wrap">
+  <h2>실시간 경로 (Hot path)</h2>
+  <p class="lede">30초~10분 안에 "지금 이 비행기 상태"를 알아내고 늦으면 알림까지 보내는 길이에요.</p>
+
+  <p class="stage"><span class="tag o">② 수집</span></p>
+  <div class="grid">
+    <article class="card" id="scheduler"><h3>Scheduler</h3><p class="sub">EventBridge Scheduler</p><p>정해진 간격으로 수집 Lambda를 깨워요. 운항 1분, 기상 10분, ADS-B는 1분 호출 안에서 30초 간격으로 두 번 받아요.</p><p class="why"><b>왜</b>Lambda 스케줄의 최소 단위가 1분이라 30초는 한 번 호출에서 두 번 받는 식으로 맞췄어요.</p></article>
+    <article class="card" id="lambda"><h3>수집 Lambda</h3><p class="sub">바뀐 행만 → S3 · Kinesis</p><p>API를 부르고 직전 상태와 비교해서 바뀐 행만 내보내요. 같은 행을 S3 raw(원본 보관)와 Kinesis(실시간 처리) 두 곳으로 보내요.</p><p class="why"><b>왜</b>1분마다 전체를 다시 저장하면 같은 데이터가 쌓이기만 해요. 바뀐 것만 보내면 저장 비용도, 뒤 단계 처리량도 줄어요.</p><p class="nm"><b>실제</b>함수 5개: 공항공사·인천 1분, 기상 10분, ADS-B 1분, 일 배치. 셋이 Kinesis <code>assac-aviation-raw-stream</code>로 보냄. 공항공사 raw 703KB → 3KB</p></article>
+  </div>
+
+  <p class="stage"><span class="tag o">③ 스트림 처리·적재</span></p>
+  <div class="grid">
+    <article class="card" id="kinesis"><h3>Kinesis Data Streams</h3><p class="sub">1 shard · 보관 72시간</p><p>수집과 처리 사이의 줄 서는 통로예요. Lambda가 넣고 Flink가 순서대로 꺼내 가요. 처리 쪽이 잠깐 멈춰도 데이터는 보관 기간 동안 남아 있어요.</p><p class="why"><b>왜</b>수집과 처리를 떼어 놓아야 한쪽이 느리거나 재시작해도 다른 쪽이 안 막혀요. 바뀐 행만 보내서 샤드 하나(초당 1MB·1,000건 쓰기)로 충분해요.</p></article>
+    <article class="card" id="flink"><h3>Managed Flink</h3><p class="sub">기체별 상태 · 줄줄이 지연 · 공중 대기 · 예측</p><p>비행기(등록번호)마다 "지금 몇 번째 편, 앞 편이 언제 내렸나"를 기억하면서 다음 편 출발을 예측해요. 예정 출발 30분 전에는 그때까지 들어온 운항 상태·앞 편·공항 혼잡 62개로 CatBoost 모델(R2)이 "몇 분 늦게 출발할지"를 내요.</p><p class="why"><b>왜</b>줄줄이 지연은 앞 편을 기억해야 계산되는데 Lambda는 호출마다 기억이 없어요. Flink는 키별 상태를 들고 있고 장애가 나도 스냅샷에서 이어서 돌아요.</p><p class="nm"><b>우리 숫자</b>R2 채점 12/6~8 1,105편 평균 오차 7.1분(공항·항공사별 지난 중앙값 11.4분). 모델 파일은 rev32 JAR와 같음(12/15 실행 버전 32 확인). 서빙 이벤트에 공개 중, 웹 화면은 아직 안 읽음. 지금 실행 중인 앱은 v8 하나</p></article>
+    <article class="card" id="state"><h3>S3 (state/ · raw/ · archive/)</h3><p class="sub">수집기 최신 상태 · 운항 변경분 · 분별 KAC 전체 조회 원본</p><p>콜드 기동 때는 이걸로 Flink 초기 상태를 만들어요. 운영 중에는 예측 모델이 예측 근거를 여기서 조회해요.</p><p class="why"><b>왜</b>상태 없이 다시 시작하면 그날 앞 편 정보를 잃어서 한동안 예측이 비어요.</p></article>
+    <article class="card" id="dynamo"><h3>DynamoDB</h3><p class="sub">실시간 최신 상태 · TTL</p><p>편마다 최신 상태 한 건을 덮어써요(upsert). 공지 지연과 Flink 예측을 따로 저장하고 TTL로 지난 데이터는 자동으로 지워져요.</p><p class="nm"><b>실제</b>서비스용 표는 v8. 웹 연결(<code>LIVE_ENABLED</code>) 12/9부터 켜짐</p><p class="why"><b>왜</b>"이 편명 지금 어때?"는 키 하나로 읽는 질문이라 키-값 DB가 가장 빨라요. 서버 관리가 없고 쓴 만큼만 내요. 집계·조인은 못 해서 그건 RDS가 맡아요.</p></article>
+  </div>
+
+  <p class="stage"><span class="tag o">⑤ 이벤트 → ⑥ 알림</span></p>
+  <div class="grid">
+    <article class="card" id="eventbridge"><h3>EventBridge</h3><p class="sub">지연 이벤트 규칙</p><p>Flink가 지연을 감지하면 전용 이벤트 버스로 보내고 규칙(30분 이상 늦음)에 맞는 것만 다음으로 넘겨요.</p><p class="nm"><b>실제</b>규칙 <code>assac-stream-flight-delay-30m</code>은 켜져 있음. Flink가 이벤트를 보내는 쪽은 아직 붙이지 않음</p></article>
+    <article class="card" id="sns"><h3>SNS</h3><p class="sub">'내 비행기' 알림</p><p>한 이벤트를 구독한 곳 여러 군데로 나눠 보내는 확성기예요.</p></article>
+    <article class="card" id="alarm"><h3>알림 Lambda → Slack</h3><p class="sub">웹훅 전송</p><p>SNS 메시지를 메신저 형식으로 바꿔 보내요. 채널은 Slack이에요.</p><p class="why"><b>왜 세 단계</b>EventBridge는 무엇을 보낼지(필터), SNS는 누구에게 나눌지(팬아웃), Lambda는 어떤 모양으로 보낼지(형식)를 맡아요. 채널을 바꿔도 마지막 Lambda만 고치면 돼요.</p></article>
+  </div>
+</div></section>
+
+<section class="band alt" id="cold"><div class="wrap">
+  <h2>배치 경로 (Cold path)</h2>
+  <p class="lede">매일 03:00에 어제까지 쌓인 원본을 다시 정리해서 "왜 늦었나"를 세는 길이에요. 실시간보다 느리지만 기록이 다 모인 뒤라 정확해요.</p>
+
+  <p class="stage"><span class="tag g">② 수집 · ③ 적재</span></p>
+  <div class="grid">
+    <article class="card" id="batchlambda"><h3>배치 수집 Lambda</h3><p class="sub">누락분 재수집(매일) · 월간 적재</p><p>지난 3일 운항 재조회와 항공정보포털 월간 자료를 받아 S3 raw에 넣어요.</p></article>
+    <article class="card" id="raw"><h3>S3 (raw)</h3><p class="sub">dt 파티션 · ADS-B만 dt/hour</p><p>받은 그대로의 원본 창고예요. 실시간 수집 Lambda가 저장한 바뀐 행도 여기 쌓여요. 경로 규칙은 <code>raw/&lt;소스&gt;/&lt;데이터셋&gt;/dt=YYYYMMDD/</code>.</p><p class="why"><b>왜</b>원본을 지우지 않으면 로직을 고쳐도, 배치가 실패해도 언제든 다시 계산할 수 있어요. 날짜 파티션이라 Athena가 필요한 날만 읽어요.</p></article>
+    <article class="card" id="emr"><h3>EMR Serverless</h3><p class="sub">ADS-B 장기 추세 처리</p><p>여러 날 ADS-B 파일 수만 개를 한꺼번에 다시 계산할 때만 켜요. 매일 도는 Spark는 Glue 쪽 ADS-B 첫 단계 하나예요.</p><p class="why"><b>왜</b>하루치는 Glue로 충분하지만 수십 일치는 나눠 읽어야 빨라요. 서버리스라 끝나면 15분 뒤 자동으로 멈춰요.</p><p class="nm"><b>우리 숫자</b>10일치 44분, 약 0.4달러</p></article>
+  </div>
+
+  <p class="stage"><span class="tag g">④ Airflow가 매일 03:00에 차례로 돌림</span></p>
+  <div class="grid">
+    <article class="card" id="airflow"><h3>Apache Airflow</h3><p class="sub">EC2 2대 · Docker Compose · 재시도 · 백필</p><p>배치 단계의 순서를 지키는 지휘자예요. 앞 단계가 성공해야 다음을 돌리고 실패하면 재시도하고 지난 날짜도 다시 돌릴 수 있어요(백필).</p><p class="why"><b>왜 EC2</b>MWAA는 가장 작은 환경도 월 약 244달러인데 우리 DAG는 하루 두 개예요. EC2 Docker로 띄우고 dbt 같은 패키지 버전도 직접 골라요.</p></article>
+    <article class="card" id="glue"><h3>Glue ETL</h3><p class="sub">정제 → S3 Clean · 원인 분해</p><p>원본을 정제하고 회전 테이블을 만들어요. 회전 테이블은 같은 비행기가 하루에 탄 편을 순서대로 이은 표라서, 넘어온 지연과 스스로 낸 지연(시작점)을 나눌 수 있어요.</p><p class="why"><b>왜 Lambda 아님</b>하루치 수천 개 파일을 읽는 일이라 15분 제한이 있는 Lambda보다 Glue가 맞아요. 대부분 Python Shell(회전 1 DPU, ADS-B 정제·품질 검사 0.0625 DPU)이고 Spark는 ADS-B 첫 단계(staging, G.1X 2개, 약 3분) 하나라 비용도 작아요.</p><p class="nm"><b>규칙</b>넘어온 지연 = max(0, 앞 편 착륙 + 5분 + 준비 40분 − 이 편 출발 예정)</p></article>
+    <article class="card" id="ge"><h3>품질 검사</h3><p class="sub">Great Expectations</p><p>정제 결과에 6개 규칙을 돌려요. 통과하면 마트로, 걸리면 S3 격리 폴더로 가요. 지우지 않고 따로 보관해요.</p><p class="why"><b>왜</b>잘못된 행이 마트에 들어가면 화면 숫자가 조용히 틀려요. 막고 남기고 나중에 원인을 볼 수 있게 했어요.</p></article>
+    <article class="card" id="tables"><h3>S3 Tables</h3><p class="sub">Iceberg 마트</p><p>검사를 통과한 데이터를 Iceberg 테이블로 저장해요.</p><p class="why"><b>왜</b>그냥 parquet 폴더는 하루치만 갈아 끼우기 어렵고 쓰는 도중에 읽으면 반쪽 데이터를 볼 수 있어요. Iceberg는 커밋 단위로 바뀌어서 읽는 쪽은 항상 완성된 버전을 봐요. S3 Tables는 파일 압축 같은 관리를 알아서 해요.</p></article>
+    <article class="card" id="athena"><h3>Athena + dbt</h3><p class="sub">dbt 모델 · 테스트</p><p>dbt가 마트 SQL을 Athena에서 순서대로 돌리고 테스트해요. Athena는 S3를 바로 SQL로 읽는 서버리스 엔진이에요.</p><p class="why"><b>왜 dbt</b>마트 SQL을 파일로 버전 관리하고 모델 사이 순서·테스트·계보 문서를 자동으로 챙겨요. PR마다 dbt CI가 parse·compile·원천 규칙 10개를 돌려요.</p></article>
+    <article class="card" id="load"><h3>Airflow · PostgreSQL 적재</h3><p class="sub">Athena 결과 → PostgresHook SQL</p><p>Athena 결과를 RDS에 날짜별로 지우고 다시 넣어요(UPSERT · 날짜별 교체).</p><p class="why"><b>왜 또 옮기나</b>Athena는 질의마다 몇 초 걸리고 읽은 양만큼 돈을 내요. 웹 요청마다 부르면 느리고 비싸서, 하루 한 번 집계해 RDS에 두고 웹은 그걸 바로 읽어요. 날짜별 교체라 다시 돌려도 중복이 안 생겨요.</p></article>
+  </div>
+
+  <p class="stage"><span class="tag n">⑤ 분석</span></p>
+  <div class="grid">
+    <article class="card" id="quicksight"><h3>QuickSight</h3><p class="sub">SPICE · 매일 05:00</p><p>Athena 뷰를 SPICE로 가져와 분석 대시보드로 그려요. 배치가 끝난 뒤 05:00에 새로 고쳐요.</p><p class="why"><b>웹과 차이</b>웹은 승객용 결론 카드, QuickSight는 팀·운영자가 패턴을 탐색하는 분석용이에요.</p></article>
+  </div>
+</div></section>
+
+<section class="band" id="serve"><div class="wrap">
+  <h2>⑥ 서빙 · 운영</h2>
+  <div class="grid">
+    <article class="card" id="rds"><h3>RDS PostgreSQL</h3><p class="sub">대시보드 집계 · 사용자 구독</p><p>배치가 넣은 집계와 사용자 구독 정보를 둬요. 프라이빗 서브넷에 있고 화면은 조회 전용 계정으로만 읽어요.</p></article>
+    <article class="card" id="nextjs" style="border:2px solid var(--pri);background:var(--surface)"><h3>운영 대시보드</h3><p class="sub">Next.js · ECS Fargate</p><p>두 길이 만나는 곳이에요. "지난 패턴·원인"은 RDS에서, "지금 상태"는 DynamoDB에서 읽도록 만들어 두었어요.</p><p class="nm"><b>실제</b>RDS·DynamoDB 읽기 모두 운영 중. 실시간 연결(<code>LIVE_ENABLED</code>) 12/9~, 추정 위치(<code>LIVE_POSITION_ESTIMATE</code>) 12/11~</p><p class="why"><b>왜 Fargate</b>웹 컨테이너 하나라 서버 패치·용량 관리를 하고 싶지 않았어요. 이미지만 바꾸면 새 버전이 떠요.</p></article>
+  </div>
+  <h3 class="h4" id="ops">운영 · 관측 · 메타</h3>
+  <div class="card tablecard"><table class="stack"><thead><tr><th>서비스</th><th>하는 일</th><th>우리 설정</th></tr></thead><tbody>
+    <tr><td>CloudWatch</td><td>지표·로그를 모으고 경보를 울려요</td><td>경보 16개 → SNS <code>assac-alerts</code> → 담당자 메일. Airflow 성공 기록이 26시간 없으면 경보</td></tr>
+    <tr><td>Parameter Store</td><td>API 키·DB 비밀번호를 암호화해 보관해요</td><td>SecureString 3개(공공데이터 키, RDS 비밀번호 2개). 코드·이미지에 비밀번호 없음</td></tr>
+    <tr><td>Glue Data Catalog</td><td>S3 파일을 표로 보이게 하는 표 정의 모음</td><td>Athena·QuickSight가 이걸 보고 읽어요</td></tr>
+    <tr><td>AWS Budgets</td><td>예산 초과 전에 알려요</td><td>예산 345달러, 50·70·90%에서 메일</td></tr>
+    <tr><td>GitHub Actions</td><td>검사·배포 자동화</td><td>PR 검사, main 병합 시 Glue·DAG·웹 자동 배포. 키 없이 OIDC</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="infra"><div class="wrap">
+  <h2>클라우드 인프라 · 배포</h2>
+  <p class="lede">이 그림은 "어디에 놓았나"예요. 요청 하나가 들어오는 길과, 코드가 배포되는 길 두 개만 따라가면 돼요.</p>
+  <figure class="arch archcard"><div class="archwrap"><svg class="archsvg infrasvg" viewBox="0 0 1260 830" role="group" aria-label="클라우드 인프라·배포 아키텍처: 아이콘을 누르면 설명으로 이동"><defs><marker id="mi-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker><marker id="mi-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--hot)"/></marker><marker id="mi-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C925D1"/></marker><marker id="mi-md" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C925D1"/></marker><marker id="mi-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8C4FFF"/></marker><marker id="mi-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--serve)"/></marker><marker id="mi-pk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#E7157B"/></marker></defs><rect class="bx cloud" x="10" y="118" width="1040" height="702" rx="8"/><text class="bt cloud" x="22" y="137">AWS Cloud</text><rect class="bx region" x="22" y="140" width="1016" height="670" rx="8"/><text class="bt region" x="1030" y="800" text-anchor="end">서울 리전 (ap-northeast-2)</text><rect class="bx vpc" x="34" y="164" width="786" height="634" rx="8"/><text class="bt vpc" x="810" y="183" text-anchor="end">VPC 10.0.0.0/16 · NAT 없음, 퍼블릭 서브넷 + 보안 그룹</text><rect class="bx az" x="46" y="262" width="322" height="524" rx="8"/><text class="bt az" x="58" y="281">가용 영역 a (2a)</text><rect class="bx az" x="476" y="262" width="332" height="524" rx="8"/><text class="bt az" x="488" y="281">가용 영역 c (2c)</text><rect class="bx pub" x="58" y="292" width="298" height="196" rx="8"/><text class="bt pub" x="70" y="311">퍼블릭 10.0.1.0/24</text><rect class="bx pub" x="488" y="292" width="308" height="196" rx="8"/><text class="bt pub" x="500" y="311">퍼블릭 10.0.2.0/24</text><rect class="bx pri" x="58" y="540" width="298" height="232" rx="8"/><text class="bt pri" x="70" y="559">프라이빗 10.0.11.0/24</text><rect class="bx pri" x="488" y="540" width="308" height="232" rx="8"/><text class="bt pri" x="500" y="559">프라이빗 10.0.12.0/24</text><rect class="bx svc" x="836" y="182" width="206" height="130" rx="8"/><text class="bt svc" x="848" y="201">배포 (CI/CD)</text><rect class="bx svc" x="836" y="322" width="206" height="130" rx="8"/><text class="bt svc" x="848" y="341">보안 · 비용</text><rect class="bx svc" x="836" y="462" width="206" height="130" rx="8"/><text class="bt svc" x="848" y="481">모니터링 · 알림</text><rect class="bx svc" x="836" y="602" width="206" height="130" rx="8"/><text class="bt svc" x="848" y="621">분석 (리전 서비스)</text><rect class="bx ext" x="1066" y="182" width="188" height="600" rx="8"/><text class="bt ext" x="1078" y="201">외부 서비스</text><path class="e k" d="M254 62 H444" marker-end="url(#mi-k)"/><text class="el k" x="350" y="54" text-anchor="middle">DNS 조회</text><path class="e k" d="M470 124 V150 H422 V196" marker-end="url(#mi-k)"/><text class="el k" x="446" y="146" text-anchor="start">HTTPS</text><path class="e k" d="M422 284 V374" marker-end="url(#mi-k)"/><path class="e h" d="M398 400 H301" marker-end="url(#mi-h)"/><text class="el h" x="340" y="392" text-anchor="middle">3000</text><path class="e h" d="M446 400 H539" marker-end="url(#mi-h)"/><text class="el h" x="505" y="392" text-anchor="middle">3000</text><path class="e m" d="M299 412 H330 V635 H301" marker-end="url(#mi-m)"/><text class="el m" x="342" y="560" text-anchor="start">5432</text><path class="e m" d="M115 462 V645 H249" marker-end="url(#mi-m)"/><text class="el m" x="120" y="620" text-anchor="start">PostgresHook 5432</text><path class="e md" d="M299 657 H539" marker-end="url(#mi-md)"/><text class="el md" x="420" y="675" text-anchor="middle">동기 복제</text><path class="e p" d="M91 400 H70 V792 H895 V716" marker-end="url(#mi-p)"/><text class="el p" x="470" y="786" text-anchor="middle">Athena 조회</text><path class="e b" d="M1000 208 V158 H275 V374" marker-end="url(#mi-b)"/><text class="el b" x="640" y="152" text-anchor="middle">서비스 업데이트</text><path class="e b" d="M986 208 V170 H115 V374" marker-end="url(#mi-b)"/><text class="el b" x="210" y="164" text-anchor="middle">DAG 배포 · S3 sync</text><path class="e b" d="M725 170 V374" marker-end="url(#mi-b)"/><path class="e b" d="M1136 232 H1026" marker-end="url(#mi-b)"/><text class="el b" x="1080" y="224" text-anchor="middle">OIDC</text><path class="e k" d="M1160 338 V296" marker-end="url(#mi-k)"/><path class="e k" d="M1160 458 V426" marker-end="url(#mi-k)"/><text class="el k" x="1186" y="456" text-anchor="start">push</text><path class="e pk" d="M919 512 H974" marker-end="url(#mi-pk)"/><path class="e pk" d="M1024 512 H1100 V632 H1134" marker-end="url(#mi-pk)"/><a class="nd" href="#route53" aria-label="사용자 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="170" y="32" width="120" height="92" rx="10"/><rect class="tile" x="206" y="38" width="48" height="48" rx="10" fill="#5f6b7a"/><text x="230" y="71" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">👤</text><text class="nm" x="230" y="102" text-anchor="middle">사용자</text><text class="sb" x="230" y="116" text-anchor="middle">브라우저</text></a><a class="nd" href="#route53" aria-label="Route 53 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="410" y="32" width="120" height="92" rx="10"/><rect class="tile" x="446" y="38" width="48" height="48" rx="10" fill="#8C4FFF"/><text x="470" y="68" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">53</text><text class="nm" x="470" y="102" text-anchor="middle">Route 53</text><text class="sb" x="470" y="116" text-anchor="middle">assac.cloud</text></a><a class="nd" href="#alb" aria-label="Internet Gateway 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="362" y="192" width="120" height="92" rx="10"/><rect class="tile" x="398" y="198" width="48" height="48" rx="10" fill="#8C4FFF"/><text x="422" y="227" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">IGW</text><text class="nm" x="422" y="262" text-anchor="middle">Internet Gateway</text><text class="sb" x="422" y="276" text-anchor="middle">VPC 정문</text></a><a class="nd" href="#alb" aria-label="ALB 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="362" y="370" width="120" height="92" rx="10"/><rect class="tile" x="398" y="376" width="48" height="48" rx="10" fill="#8C4FFF"/><text x="422" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">ALB</text><text class="nm" x="422" y="440" text-anchor="middle">ALB</text><text class="sb" x="422" y="454" text-anchor="middle">HTTPS 443 · 두 영역</text></a><a class="nd" href="#airflow" aria-label="EC2 · Airflow 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="55" y="370" width="120" height="92" rx="10"/><rect class="tile" x="91" y="376" width="48" height="48" rx="10" fill="#ED7100"/><text x="115" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">EC2</text><text class="nm" x="115" y="440" text-anchor="middle">EC2 · Airflow</text><text class="sb" x="115" y="454" text-anchor="middle">들어오는 규칙 없음 · SSM</text></a><a class="nd" href="#ecs" aria-label="ECS Fargate 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="215" y="370" width="120" height="92" rx="10"/><rect class="tile" x="251" y="376" width="48" height="48" rx="10" fill="#ED7100"/><text x="275" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">ECS</text><text class="nm" x="275" y="440" text-anchor="middle">ECS Fargate</text><text class="sb" x="275" y="454" text-anchor="middle">Next.js · 3000</text></a><a class="nd" href="#ecs" aria-label="ECS Fargate 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="505" y="370" width="120" height="92" rx="10"/><rect class="tile" x="541" y="376" width="48" height="48" rx="10" fill="#ED7100"/><text x="565" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">ECS</text><text class="nm" x="565" y="440" text-anchor="middle">ECS Fargate</text><text class="sb" x="565" y="454" text-anchor="middle">작업 2 · 이중화</text></a><a class="nd" href="#airflow" aria-label="EC2 · Airflow 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="665" y="370" width="120" height="92" rx="10"/><rect class="tile" x="701" y="376" width="48" height="48" rx="10" fill="#ED7100"/><text x="725" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">EC2</text><text class="nm" x="725" y="440" text-anchor="middle">EC2 · Airflow</text><text class="sb" x="725" y="454" text-anchor="middle">두 번째 서버</text></a><a class="nd" href="#rdsha" aria-label="RDS PostgreSQL 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="215" y="615" width="120" height="92" rx="10"/><rect class="tile" x="251" y="621" width="48" height="48" rx="10" fill="#C925D1"/><text x="275" y="650" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">RDS</text><text class="nm" x="275" y="685" text-anchor="middle">RDS PostgreSQL</text><text class="sb" x="275" y="699" text-anchor="middle">Primary</text></a><a class="nd" href="#rdsha" aria-label="RDS PostgreSQL 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="505" y="615" width="120" height="92" rx="10"/><rect class="tile" x="541" y="621" width="48" height="48" rx="10" fill="#C925D1"/><text x="565" y="650" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">RDS</text><text class="nm" x="565" y="685" text-anchor="middle">RDS PostgreSQL</text><text class="sb" x="565" y="699" text-anchor="middle">Standby</text></a><a class="nd" href="#dag" aria-label="SSM 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="835" y="202" width="120" height="92" rx="10"/><rect class="tile" x="871" y="208" width="48" height="48" rx="10" fill="#E7157B"/><text x="895" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">SSM</text><text class="nm" x="895" y="272" text-anchor="middle">SSM</text><text class="sb" x="895" y="286" text-anchor="middle">서버 점검</text></a><a class="nd" href="#oidc" aria-label="IAM 역할 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="940" y="202" width="120" height="92" rx="10"/><rect class="tile" x="976" y="208" width="48" height="48" rx="10" fill="#DD344C"/><text x="1000" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">IAM</text><text class="nm" x="1000" y="272" text-anchor="middle">IAM 역할</text><text class="sb" x="1000" y="286" text-anchor="middle">OIDC로 빌림</text></a><a class="nd" href="#ops" aria-label="Parameter Store 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="835" y="342" width="120" height="92" rx="10"/><rect class="tile" x="871" y="348" width="48" height="48" rx="10" fill="#E7157B"/><text x="895" y="378" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">PS</text><text class="nm" x="895" y="412" text-anchor="middle">Parameter Store</text><text class="sb" x="895" y="426" text-anchor="middle">API 키</text></a><a class="nd" href="#ops" aria-label="Budgets 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="940" y="342" width="120" height="92" rx="10"/><rect class="tile" x="976" y="348" width="48" height="48" rx="10" fill="#7AA116"/><text x="1000" y="381" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">$</text><text class="nm" x="1000" y="412" text-anchor="middle">Budgets</text><text class="sb" x="1000" y="426" text-anchor="middle">50·70·90%</text></a><a class="nd" href="#ops" aria-label="CloudWatch 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="835" y="482" width="120" height="92" rx="10"/><rect class="tile" x="871" y="488" width="48" height="48" rx="10" fill="#E7157B"/><text x="895" y="518" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">CW</text><text class="nm" x="895" y="552" text-anchor="middle">CloudWatch</text><text class="sb" x="895" y="566" text-anchor="middle">로그·지표·경보</text></a><a class="nd" href="#ops" aria-label="SNS 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="940" y="482" width="120" height="92" rx="10"/><rect class="tile" x="976" y="488" width="48" height="48" rx="10" fill="#E7157B"/><text x="1000" y="517" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">SNS</text><text class="nm" x="1000" y="552" text-anchor="middle">SNS</text><text class="sb" x="1000" y="566" text-anchor="middle">assac-alerts</text></a><a class="nd" href="#athena" aria-label="Athena 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="835" y="622" width="120" height="92" rx="10"/><rect class="tile" x="871" y="628" width="48" height="48" rx="10" fill="#8C4FFF"/><text x="895" y="657" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">SQL</text><text class="nm" x="895" y="692" text-anchor="middle">Athena</text><text class="sb" x="895" y="706" text-anchor="middle">S3 마트 조회</text></a><a class="nd" href="#oidc" aria-label="GitHub Actions 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="1100" y="202" width="120" height="92" rx="10"/><rect class="tile" x="1136" y="208" width="48" height="48" rx="10" fill="#1a1a1a"/><text x="1160" y="238" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">GA</text><text class="nm" x="1160" y="272" text-anchor="middle">GitHub Actions</text><text class="sb" x="1160" y="286" text-anchor="middle">빌드 · 배포</text></a><a class="nd" href="#push" aria-label="GitHub 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="1100" y="332" width="120" height="92" rx="10"/><rect class="tile" x="1136" y="338" width="48" height="48" rx="10" fill="#1a1a1a"/><text x="1160" y="368" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">GH</text><text class="nm" x="1160" y="402" text-anchor="middle">GitHub</text><text class="sb" x="1160" y="416" text-anchor="middle">main 브랜치</text></a><a class="nd" href="#push" aria-label="개발자 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="1100" y="452" width="120" height="92" rx="10"/><rect class="tile" x="1136" y="458" width="48" height="48" rx="10" fill="#5f6b7a"/><text x="1160" y="491" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">👥</text><text class="nm" x="1160" y="522" text-anchor="middle">개발자</text><text class="sb" x="1160" y="536" text-anchor="middle">팀 4명</text></a><a class="nd" href="#ops" aria-label="메일 설명으로 이동"><title>아키텍처 해설</title><rect class="hit" x="1100" y="602" width="120" height="92" rx="10"/><rect class="tile" x="1136" y="608" width="48" height="48" rx="10" fill="#5f6b7a"/><text x="1160" y="641" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">@</text><text class="nm" x="1160" y="672" text-anchor="middle">메일</text><text class="sb" x="1160" y="686" text-anchor="middle">운영 경보 받는 곳</text></a></svg></div><figcaption><span>아이콘을 누르면 설명으로 이동</span><span class="swipe">옆으로 밀어 보기</span><button type="button" data-z="/arch/infra.webp" data-t="클라우드 인프라 · 배포 아키텍처 (원본 그림)">원본 그림 보기</button></figcaption></figure>
+  <div class="cols">
+    <div>
+      <p class="stage"><span class="tag p">사용자 요청</span></p>
+      <div class="grid">
+        <article class="card" id="route53"><h3>Route 53</h3><p class="sub">assac.cloud</p><p>도메인을 ALB로 연결해요. 위임까지 끝나서 https://assac.cloud 로 열려요.</p></article>
+        <article class="card" id="alb"><h3>Internet Gateway → ALB</h3><p class="sub">HTTPS 443 · 두 영역에 분산</p><p>VPC의 정문이 인터넷 게이트웨이, 그 안에서 요청을 나눠 주는 게 ALB예요. ACM 인증서를 443에 붙였어요.</p><p class="nm"><b>실제</b>80(HTTP)도 열려 있고 HTTPS로 넘기지 않음</p></article>
+        <article class="card" id="ecs"><h3>ECS Fargate</h3><p class="sub">2a · 2c 서브넷 · 포트 3000</p><p>서비스가 두 영역 서브넷을 쓰게 해 둬서, 작업이 죽으면 어느 영역에든 새로 떠요. 보안 그룹은 ALB에서 온 3000번만 열어요. 같은 클러스터에 예약 예측 서버(<code>assac-predict-svc</code>, 작업 1개)가 따로 떠 있고 웹만 8080으로 불러요.</p><p class="nm"><b>실제</b>실행 개수 <span data-s="ecs_running">2</span>개(그림은 영역마다 1개씩 2개)</p></article>
+        <article class="card" id="rdsha"><h3>RDS Primary → Standby</h3><p class="sub">프라이빗 서브넷 · 5432 · Multi-AZ</p><p>앱과 Airflow만 5432로 접근해요. 대기 DB에 동기 복제해서 주 DB가 죽으면 자동으로 넘어가요.</p><p class="nm"><b>실제</b>Multi-AZ 켜짐(2a 주 · 2c 대기), db.t4g.micro</p></article>
+      </div>
+    </div>
+    <div>
+      <p class="stage"><span class="tag n">코드 배포</span></p>
+      <div class="grid">
+        <article class="card" id="push"><h3>개발자 push → GitHub main</h3><p>팀 4명이 PR로 올리고 검사를 통과해 main에 합쳐지면 배포가 시작돼요.</p></article>
+        <article class="card" id="oidc"><h3>GitHub Actions → OIDC → IAM 역할</h3><p>AWS 키를 저장하지 않고 실행할 때마다 OIDC로 잠깐 역할을 빌려요. PR용(조회)과 main 배포용 역할이 따로예요.</p></article>
+        <article class="card" id="ecsdeploy"><h3>ECS 서비스 업데이트</h3><p class="sub">웹</p><p>새 이미지를 ECR에 올리고 작업 정의 새 버전으로 서비스를 바꿔요. 새 작업이 먼저 떠서 상태 검사를 통과하면 옛 작업이 내려가요(롤링, 1~2분). 새 작업이 계속 못 뜨면 회로 차단기가 이전 버전으로 자동으로 되돌려요.</p></article>
+        <article class="card" id="dag"><h3>DAG 배포</h3><p class="sub">그림에는 SSM Run Command</p><p>실제로는 Actions가 DAG를 S3에 올리고(sync), Airflow 서버가 1분마다 S3에서 가져가요. SSM Run Command는 SSH 없이 서버를 점검할 때 써요.</p><p class="nm"><b>실제</b>Airflow EC2 2대 모두 실행 중(2a · 2c, t4g.medium)</p></article>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="h4" id="net">네트워크 한 장 요약</h3>
+  <div class="card tablecard"><table class="stack"><thead><tr><th>구역</th><th>범위</th><th>무엇이 있나</th></tr></thead><tbody>
+    <tr><td>VPC</td><td>10.0.0.0/16</td><td>서울 리전, 가용 영역 a·c 두 곳</td></tr>
+    <tr><td>퍼블릭 a</td><td>10.0.1.0/24</td><td>EC2 Airflow(들어오는 규칙 없음, SSM으로 접속), ECS Fargate</td></tr>
+    <tr><td>퍼블릭 c</td><td>10.0.2.0/24</td><td>ECS Fargate 서브넷(작업 수는 <span data-s="ecs_running">2</span>개, 1시간마다 갱신), EC2 Airflow 두 번째 서버</td></tr>
+    <tr><td>프라이빗 a</td><td>10.0.11.0/24</td><td>RDS Primary</td></tr>
+    <tr><td>프라이빗 c</td><td>10.0.12.0/24</td><td>RDS Standby</td></tr>
+    <tr><td>NAT</td><td>없음</td><td>비용 절감(월 약 45달러). 앱은 퍼블릭 서브넷 + 보안 그룹으로 보호</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band" id="check"><div class="wrap">
+  <div class="stat">
+    <h2>그림과 실제 AWS 비교</h2>
+    <p class="lede">읽기 전용으로 직접 조회한 결과예요(12/8 조회, 실시간 줄은 12/11 다시 확인). 질문이 들어오면 "그림의 목표 구성"인지 "지금 운영"인지 나눠서 답하세요.</p>
+    <div class="card tablecard"><table class="stack"><thead><tr><th>항목</th><th>그림</th><th>실제</th><th>할 일</th></tr></thead><tbody>
+      <tr><td>HTTPS·도메인</td><td>Route 53 → HTTPS</td><td>같음. https://assac.cloud 정상(ACM 발급). 80으로 오면 443으로 넘김(12/22 확인)</td><td>-</td></tr>
+      <tr><td>웹 작업 수</td><td>영역마다 1개, 2개</td><td><span data-s="ecs_running">2</span>개 (1시간마다 갱신)</td><td>-</td></tr>
+      <tr><td>DAG 배포</td><td>S3 sync (12/11 고침)</td><td>같음. 서버가 1분마다 복사</td><td>-</td></tr>
+      <tr><td>지연 알림</td><td>Slack</td><td>같음(Slack). 규칙·발송 Lambda 12/11 켬. 다만 지연 이벤트를 보내는 곳이 없음(Flink 역할에 PutEvents 없음). 편 알림은 웹 /jettae로 발송 중</td><td>이벤트 보내는 쪽 추가</td></tr>
+      <tr><td>운영 경보</td><td>CloudWatch → SNS → 메일</td><td>같음</td><td>-</td></tr>
+      <tr><td>웹 실시간 조회</td><td>DynamoDB 직접 조회</td><td>같음. 12/9부터 켜짐, 추정 위치 12/11~</td><td>-</td></tr>
+      <tr><td>Airflow 이중화</td><td>EC2 2대</td><td>같음. 스케줄러 2개가 메타데이터 DB 하나를 같이 씀(12/9 상태 확인)</td><td>-</td></tr>
+      <tr><td>RDS</td><td>Multi-AZ</td><td>같음</td><td>-</td></tr>
+      <tr><td>NAT·서브넷</td><td>NAT 없음</td><td>같음, CIDR 4개 일치</td><td>-</td></tr>
+      <tr><td>사용자</td><td>승객·운영팀 (12/11 고침)</td><td>같음</td><td>-</td></tr>
+<tr><td>ML 예측 서버</td><td>12/11 추가</td><td>ECS 작업 1개 · predict.assac.local:8080 · 예매 전 예측 · 예측 모델</td><td>-</td></tr>
+    </tbody></table></div>
+  </div>
+</div></section>
+
+<div hidden><input id="q"><p id="none"></p><button id="all"></button><div id="qlist"></div></div>
+</main>
+
+<footer><div class="wrap">
+  <h2>다른 구역</h2>
+  <nav class="pills" aria-label="다른 구역"><a href="#layers">데이터 층</a><a href="#map">노선도</a><a href="#sources">데이터 소스</a><a href="#hot">실시간</a><a href="#cold">배치</a><a href="#serve">서빙·운영</a><a href="#infra">인프라</a><a href="#check">그림과 실제</a></nav>
+  <p>설정은 AWS 읽기 전용 조회(12/8, 실시간 12/11 다시 확인)와 매시 자동 갱신, 숫자는 발표숫자 기준 문서와 팀원 파트공유 자료(12/1) 기준</p>
+</div></footer>
+
+<div id="zoom" hidden role="dialog" aria-modal="true" aria-label="그림 크게 보기"><div class="bar"><span id="zt"></span><button type="button" id="zc" class="btn sec-d">닫기</button></div><div class="pane"><img id="zi" alt=""></div></div>
+<script>
+{
+const S=[
+ {l:"r",items:[["scheduler","Scheduler","1분·10분"],["lambda","수집 Lambda","바뀐 행만"],["kinesis","Kinesis","1 shard"],["flink","Managed Flink","상태·예측"],["dynamo","DynamoDB","최신 상태"],["eventbridge","EventBridge","지연 규칙"],["sns","SNS","팬아웃"],["alarm","알림 → Slack","웹훅"]]},
+ {l:"b",items:[["batchlambda","배치 Lambda","재수집·월간"],["raw","S3 raw","원본"],["glue","Glue ETL","정제·원인"],["ge","품질 검사","GE 6규칙"],["tables","S3 Tables","Iceberg"],["athena","Athena·dbt","마트·테스트"],["load","Airflow 적재","날짜별 교체"],["rds","RDS","집계"]]}
+];
+const col={r:"var(--hot)",b:"var(--cold)",y:"var(--serve)",g:"var(--ana)"};
+const svg=document.getElementById("mapsvg"),box=document.getElementById("map");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stn=(id,x,y,c,big)=>`<a href="#${id}" aria-label="${id}"><circle cx="${x}" cy="${y}" r="${big?11:8}" fill="var(--card)" stroke="${c}" stroke-width="${big?4:3.5}"/>`;
+const txt=(x,y,t,cls,anchor,size,w)=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${w}" fill="${cls==="s"?"var(--steel)":"var(--ink)"}">${esc(t)}</text>`;
+function draw(){
+  const W=box.clientWidth;let o="";
+  if(W>=820){
+    const H=440,m=Math.max(56,W*.055),gap=(W-2*m)/7,X=i=>m+i*gap,yr=92,yb=292,ys=192,sub=W>=1000,fs=W>=1000?15:13.5;
+    box.style.height=H+"px";
+    const xd=X(4),x7=X(7),xa=X(5),x1=X(1);
+    const sv=`M${xd} ${yr} V${ys-40} L${xd+40} ${ys} H${x7} M${x7} ${yb} V${ys}`;
+    o+=`<path d="${sv}" fill="none" stroke="${col.y}" stroke-width="10" stroke-linejoin="round"/>`;
+    o+=`<path d="M${xa} ${yb} V${yb+46} L${xa+40} ${yb+86} H${xa+gap*.9}" fill="none" stroke="${col.g}" stroke-width="4" stroke-dasharray="8 6" stroke-linejoin="round"/>`;
+    o+=`<path d="M${x1} ${yb} V${yb+46} L${x1+40} ${yb+86} H${x1+gap*.9}" fill="none" stroke="${col.g}" stroke-width="4" stroke-dasharray="8 6" stroke-linejoin="round"/>`;
+    o+=`<path d="M${X(1)} ${yr} V${yr+40} L${X(1)+gap*.35} ${yr+76}" fill="none" stroke="var(--ana)" stroke-width="2" stroke-dasharray="4 5"/>`;
+    S.forEach((s,k)=>{const y=k?yb:yr;o+=`<path d="M${X(0)} ${y} H${X(7)}" stroke="${col[s.l]}" stroke-width="10" stroke-linecap="round"/>`;
+      s.items.forEach((it,i)=>{const x=X(i);o+=stn(it[0],x,y,col[s.l]);
+        if(k===0){o+=txt(x,y-(sub?40:22),it[1],"n","middle",fs,600);if(sub)o+=txt(x,y-20,it[2],"s","middle",13,400);}
+        else if(i===1||i===5){o+=txt(x,y-(sub?40:22),it[1],"n","middle",fs,600);if(sub)o+=txt(x,y-20,it[2],"s","middle",13,400);}
+        else{o+=txt(x,y+32,it[1],"n","middle",fs,600);if(sub)o+=txt(x,y+52,it[2],"s","middle",13,400);}
+        o+="</a>";});});
+    o+=txt(X(1)+gap*.35+6,yr+90,"바뀐 행 → S3 raw에도 저장","s","start",13,400);
+    o+=stn("nextjs",x7,ys,col.y,true)+txt(x7-20,ys-30,"Next.js 대시보드","n","end",fs+1,600)+txt(x7-20,ys-11,"집계는 RDS · 실시간은 DynamoDB","s","end",13,400)+"</a>";
+    o+=stn("quicksight",xa+gap*.9,yb+86,col.g)+txt(xa+gap*.9+16,yb+91,"QuickSight","n","start",fs,600)+"</a>";
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  }else{
+    const step=44,x=26,blocks=[...S,{l:"y",items:[["nextjs","Next.js 대시보드","두 길이 만나는 곳"]]},{l:"g",items:[["quicksight","QuickSight","분석 · 05:00"]]}];
+    const heads=["실시간 경로","배치 경로 · 03:00","서빙","분석"];let y=24;
+    blocks.forEach((s,k)=>{o+=txt(4,y,heads[k],"s","start",13,600);y+=26;const y0=y;
+      o+=(s.l==="y"?`<path d="M${x} ${y0-1} V${y0+1}" stroke="${col.y}" stroke-width="12" stroke-linecap="round"/>`:"")+`<path d="M${x} ${y0} V${y0+(s.items.length-1)*step}" stroke="${col[s.l]}" stroke-width="${s.l==="g"?4:8}" ${s.l==="g"?'stroke-dasharray="8 6"':''} stroke-linecap="round"/>`;
+      s.items.forEach((it,i)=>{const yy=y0+i*step;o+=stn(it[0],x,yy,col[s.l])+txt(x+22,yy+5,it[1],"n","start",15,600)+txt(W-4,yy+5,it[2],"s","end",13,400)+"</a>";});
+      y=y0+(s.items.length-1)*step+38;});
+    box.style.height=y+"px";svg.setAttribute("viewBox",`0 0 ${W} ${y}`);
+  }
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(box);
+
+const q=document.getElementById("q"),none=document.getElementById("none"),all=document.getElementById("all"),tabs=[...document.querySelectorAll(".ptab")];let sel="";
+function apply(){const t=q.value.trim().toLowerCase();let n=0;
+  document.querySelectorAll("#qlist .qg").forEach(g=>{const inG=!sel||g.classList.contains(sel);let gn=0;
+    g.querySelectorAll("details").forEach(d=>{const hit=inG&&(!t||d.textContent.toLowerCase().includes(t));d.style.display=hit?"":"none";if(hit){gn++;n++;}if(t&&hit)d.open=true;});
+    g.style.display=gn?"":"none";});
+  none.style.display=n?"none":"block";}
+q.addEventListener("input",apply);
+tabs.forEach(b=>b.addEventListener("click",()=>{sel=b.dataset.g;tabs.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));apply();}));
+all.addEventListener("click",()=>{const ds=[...document.querySelectorAll("#qlist details")].filter(d=>d.style.display!=="none");const open=ds.some(d=>!d.open);ds.forEach(d=>d.open=open);all.textContent=open?"모두 접기":"모두 펼치기";});
+const zoom=document.getElementById("zoom"),zi=document.getElementById("zi"),zt=document.getElementById("zt"),zc=document.getElementById("zc");let zFrom=null;
+document.querySelectorAll("[data-z]").forEach(b=>b.addEventListener("click",()=>{zi.src=b.dataset.z;zi.alt=b.dataset.t;zt.textContent=b.dataset.t;zoom.hidden=false;zFrom=b;zc.focus();}));
+const zClose=()=>{zoom.hidden=true;if(zFrom)zFrom.focus();};
+zc.addEventListener("click",zClose);document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!zoom.hidden)zClose();});
+}
+</script>
+
+<div id="live-status" hidden style="position:fixed;left:16px;bottom:16px;z-index:10;max-width:min(560px,calc(100vw - 32px));font:500 13px/1.4 system-ui,-apple-system,'Pretendard',sans-serif"><button type="button" aria-expanded="false" style="display:block;max-width:100%;text-align:left;border:0;margin:0;cursor:pointer;padding:6px 12px;border-radius:14px;background:#111;color:#fff;font:inherit;box-shadow:0 6px 20px rgba(0,0,0,.18)"></button></div>
+<script>
+(function(){
+  var box=document.getElementById('live-status'),btn=box.querySelector('button'),el={textContent:''};
+  function d8(s){s=String(s).replace(/-/g,'');return s.slice(0,4)+'.'+(+s.slice(4,6))+'.'+(+s.slice(6,8));}
+  fetch('/arch/status.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    var d=j.data,r=d.recent,t=j.updated_at.slice(5,16).replace('T',' ');
+    var ue=document.getElementById('upd-eyebrow');if(ue)ue.textContent='AWS 매시 자동 확인 · 값 바뀐 시각 '+(+t.slice(0,2))+'/'+(+t.slice(3,5))+' '+t.slice(6);
+    document.querySelectorAll('.upd-at').forEach(function(x){x.textContent=' · 값 바뀐 시각 '+t;});
+    el.textContent='운영 데이터 · 회전 '+d8(d.rotation.latest_day)+'까지 · 최근 '+r.days+'일 '+r.flights.toLocaleString()+'편 중 '+r.late.toLocaleString()+'편 지연('+r.late_rate_pct+'%) · 과거 '+d8(d.history.from).slice(0,6)+'~'+d8(d.history.to).slice(0,7)+' · 갱신 '+t;
+    var a=d.aws;
+    if(a){var x=[];
+      if(a.ecs)x.push('ECS 작업 '+a.ecs.running_tasks+'/'+a.ecs.desired_tasks);
+      if(a.rds&&a.rds.length)x.push('RDS Multi-AZ '+(a.rds.every(function(r){return r.multi_az;})?'켜짐':'꺼짐'));
+      if(a.alarms)x.push('경보 '+a.alarms.total+'개 중 울림 '+(a.alarms.by_state.ALARM||0));
+      if(a.flink)x.push('Flink 실행 중 '+(a.flink.by_status.RUNNING||0)+'/'+a.flink.apps);
+      if(x.length)el.textContent=el.textContent.replace(' · 갱신',' · '+x.join(' · ')+' · 갱신');}
+    var full=el.textContent,short='운영 데이터 · '+t.slice(6)+' ▴';btn.textContent=short;btn.onclick=function(){var o=btn.getAttribute('aria-expanded')==='true';btn.setAttribute('aria-expanded',String(!o));btn.textContent=o?short:full+' ▾';};box.hidden=false;
+  }).catch(function(){});
+})();
+</script>
+<script>(function(){
+var D={"user": {"k": "사용자", "t": "승객 · 팀", "cfg": "브라우저로 https://assac.cloud 접속", "why": "승객은 웹 대시보드, 팀·운영자는 QuickSight를 봐요. 보는 사람이 달라서 화면도 둘로 나눴어요.", "path": "s", "src": "회의 결정"}, "r53": {"k": "DNS", "t": "Route 53", "cfg": "assac.cloud → ALB (별칭 레코드)", "why": "도메인 위임까지 끝나서 https://assac.cloud 로 열려요. 별칭 레코드라 ALB 주소가 바뀌어도 따라가요.", "path": "s", "src": "AWS 확인 12/9"}, "acm": {"k": "인증서", "t": "ACM", "cfg": "ALB 443 리스너에 붙인 공개 인증서", "why": "HTTPS 인증서를 무료로 받고 자동 갱신돼요.", "warn": ["80(HTTP)도 열려 있고 443으로 넘기지 않음 → 넘기기 검토 중"], "path": "s", "src": "AWS 자동 (매시) · 12/9 확인", "live": "acm"}, "src": {"k": "외부 원천", "t": "공공 API · ADS-B", "cfg": "공항공사·인천공항 운항 1분 / ADS-B 30초 / 기상청 METAR 10분 / 항공정보포털 월 1회", "why": "실시간 상태는 운항 API와 ADS-B, 지연 원인 분석은 항공정보포털 지연 사유 코드, 날씨 영향은 METAR로 봐요. 모두 공개 데이터예요.", "links": [["데이터 원천 카드", "#sources"]], "path": "r b", "src": "팀 코드"}, "sched": {"k": "수집 · 트리거", "t": "EventBridge Scheduler", "cfg": "운항 1분 · 기상 10분 · ADS-B 1분(호출 안에서 30초 간격 2번) · 재수집 매일 02:30", "why": "Lambda 스케줄의 최소 단위가 1분이라, 30초 간격은 한 번 호출 안에서 두 번 받는 식으로 맞췄어요.", "path": "r b", "src": "AWS 자동 (매시) · 12/9 확인", "live": "sched"}, "lambda": {"k": "수집", "t": "수집 Lambda", "cfg": "함수 5개: 공항공사·인천 1분, 기상 10분, ADS-B 1분, 일 배치. 바뀐 행만 S3 raw와 Kinesis에 같이 씀", "why": "매번 전체를 저장하면 같은 데이터만 쌓여요. 직전 상태와 비교해 바뀐 행만 보내서 공항공사 원본 기준 703KB가 3KB로 줄었어요.", "pts": [["왜 S3와 Kinesis 두 곳에 쓰나", "Kinesis는 72시간만 보관해요. 3일 넘게 지난 구간을 다시 계산할 때는 S3 raw를 원본으로 써요."]], "links": [["수집 Lambda 카드", "#lambda"]], "path": "r", "src": "AWS 확인 12/9"}, "kinesis": {"k": "스트림", "t": "Kinesis Data Streams", "cfg": "assac-aviation-raw-stream · 샤드 1개 · 보관 72시간", "why": "수집과 처리를 떼어 놓아야 Flink가 재시작해도 수집이 안 막혀요. 샤드 하나가 초당 1MB·1,000건까지 받는데 바뀐 행만 보내서 여유가 있어요.", "links": [["Kinesis 카드", "#kinesis"]], "path": "r", "src": "AWS 자동 (매시) · 12/9 확인", "live": "kinesis"}, "flink": {"k": "스트림 처리", "t": "Managed Flink", "live": "flink", "cfg": "앱 4개 중 실행 중 1개(v8-green), 나머지는 대기(READY) · 기체별 상태 · 줄줄이 지연 · 출발 예측", "why": "줄줄이 지연은 같은 비행기의 앞 편을 기억해야 계산돼요. Flink는 키별 상태를 들고 있고 장애가 나도 마지막 체크포인트에서 이어서 돌아요.", "pts": [["예측 방식", "출발 30분 전 한 번, 입력 62개로 CatBoost 3개(BASE·ETD·Q80). 12/6~8 1,105편 평균 오차 7.1분."], ["지금 상태", "결합 오류와 DynamoDB 중복 때문에 일부러 멈추고 v8로 다시 설계했어요. 비용 1위(12/1~7 약 21.5달러)라 안 쓰는 앱은 멈춰 둬요."]], "links": [["Flink 카드", "#flink"], ["예측 모델", "ml-models.html#realtime"]], "path": "r", "src": "AWS 자동 (매시)"}, "state": {"k": "저장", "t": "S3 (state/ · raw/ · archive/)", "cfg": "수집기 최신 상태 · 운항 변경분 · 분별 KAC 전체 조회 원본", "why": "콜드 기동 때 초기 상태를 만들고 운영 중에는 예측 모델이 예측 근거를 조회해요. 상태 없이 시작하면 그날 앞 편 정보를 잃어서 한동안 예측이 비어요.", "path": "r", "src": "팀 코드"}, "ddb": {"k": "서빙 저장소", "t": "DynamoDB", "cfg": "assac-stream-aviation-serving-v8 · 편마다 최신 상태 1건 덮어쓰기 · TTL 켜짐 · 온디맨드 요금", "why": "\"이 편명 지금 어때?\"는 키 하나로 읽는 질문이라 키-값 DB가 맞아요. 서버 관리가 없고 지난 데이터는 TTL로 지워져요.", "warn": ["추정 위치는 마지막 실측 뒤 2분만 유효(점선 표시)"], "links": [["DynamoDB 카드", "#dynamo"]], "path": "r s", "src": "AWS 자동 (매시) · 12/9 확인", "live": "ddb"}, "evb": {"k": "이벤트", "t": "EventBridge 규칙", "cfg": "assac-stream-flight-delay-30m (30분 이상 늦음)", "why": "Flink가 지연을 감지하면 이벤트 버스로 보내고 규칙에 맞는 것만 넘겨요.", "warn": ["규칙은 켜져 있고, Flink가 이벤트를 보내는 쪽은 아직 붙이지 않음"], "path": "r", "src": "AWS 자동 (매시) · 12/9 확인", "live": "evb"}, "sns": {"k": "팬아웃", "t": "SNS", "cfg": "토픽 2개: assac-stream-flight-delay-alerts → 알림 Lambda / assac-alerts → 담당자 메일(수집·Airflow 장애)", "why": "한 이벤트를 구독한 여러 곳으로 나눠 보내요. 무엇을 보낼지(EventBridge), 누구에게(SNS), 어떤 모양으로(Lambda)를 나눠서 채널을 바꿔도 마지막 Lambda만 고치면 돼요.", "path": "r", "src": "AWS 확인 12/9"}, "alambda": {"k": "알림", "t": "알림 Lambda", "cfg": "SNS 메시지 → Slack 웹훅", "why": "메신저 형식으로 바꿔 보내요.", "path": "r", "src": "AWS 확인 12/9"}, "rawb": {"k": "저장 · 원본", "t": "S3 raw", "cfg": "raw/<소스>/<데이터셋>/dt=YYYYMMDD/ (ADS-B만 dt/hour)", "why": "원본을 지우지 않아서 로직을 고치거나 배치가 실패해도 언제든 다시 계산할 수 있어요. 날짜 파티션이라 Athena가 필요한 날만 읽어요.", "pts": [["재수집", "매일 02:30 공항공사 3일 전·인천 2일 전까지 다시 받아 늦게 채워진 실제 시각을 반영해요."]], "links": [["매일 배치 페이지", "daily-batch.html#day"]], "path": "b", "src": "AWS 확인 12/9 · 팀 코드"}, "glue": {"k": "배치 변환", "t": "Glue (Python Shell · Spark 1개)", "cfg": "매일 03:00 순서: assac-glue-adsb-daily(0.0625 DPU, 안에서 staging Spark G.1X 2개 약 3분 → matching → enrichment) → assac-glue-kac-rotation(1 DPU) → assac-glue-kac-rotation-quality(0.0625 DPU). Spark는 staging 하나, 나머지는 Python Shell", "why": "하루치 수천 개 파일을 읽는 일이라 15분 제한이 있는 Lambda보다 Glue가 맞아요. 재시도와 실행 기록이 기본이에요.", "pts": [["회전 테이블", "같은 비행기의 하루 편을 순서대로 잇고 넘어온 지연과 시작점을 나눠요. 매번 최근 3일을 다시 써서 하루 실패는 다음 날 메워져요."], ["비용", "12/1~7 Glue 전체 약 1달러"]], "links": [["회전 테이블 정의서", "rotation-table.html"], ["매일 배치", "daily-batch.html"]], "path": "b", "src": "AWS 자동 (매시) · 12/9 확인", "live": "glue"}, "emr": {"k": "배치 · 대량", "t": "EMR Serverless", "cfg": "애플리케이션 assac-emr-trend · 11/29에 한 번 실행(11/18~27 ADS-B) · 지금 STOPPED · 매일 도는 경로에는 없음", "why": "하루치는 Glue로 충분하지만 여러 날치를 한 번에 다시 계산할 때는 Spark로 나눠 읽어야 빨라요. 그 한 번이 44분, 약 0.4달러였고 끝나면 자동으로 멈춰요.", "path": "b", "src": "AWS 자동 (매시) · 12/9 확인", "live": "emr"}, "ge": {"k": "품질", "t": "품질 검사 (Great Expectations)", "cfg": "Glue 잡 assac-glue-kac-rotation-quality(0.0625 DPU) · 규칙 6개 · 최근 2일 · 격리 비율 5% 넘으면 실패", "why": "잘못된 행이 마트에 들어가면 화면 숫자가 조용히 틀려요. 걸린 행은 지우지 않고 quarantine/에 걸린 규칙과 함께 두고 요약은 quality/에 남겨요.", "pts": [["실패하면", "재시도 후 SNS 메일, 뒤 단계는 안 돌고 웹은 전날 자료를 보여 줘요."]], "links": [["품질 검사 규칙", "rotation-table.html#quality"]], "path": "b", "src": "AWS 자동 (매시) · 12/9 확인", "live": "ge"}, "clean": {"k": "저장 · 정제", "t": "S3 clean · quarantine", "cfg": "clean/kac/rotation/dt=YYYYMMDD/ · quarantine/ · quality/", "why": "날짜 폴더를 통째로 덮어써서 같은 날을 다시 돌려도 중복이 안 생겨요.", "pts": [["Athena 프로젝션", "날짜 범위를 NOW로 뒀다가 UTC 기준이라 한국 새벽에 오늘 폴더가 안 보였어요. 12/5에 NOW+1DAYS로 고쳤어요."]], "path": "b", "src": "AWS 확인 12/9"}, "athena": {"k": "분석 · 마트", "t": "Athena + dbt", "cfg": "dbt 모델·테스트를 Athena에서 실행 → S3 Tables(Iceberg) 마트", "why": "마트 SQL을 파일로 버전 관리하고 순서·테스트·계보를 dbt가 챙겨요. Iceberg는 커밋 단위로 바뀌어서 읽는 쪽은 항상 완성된 버전을 봐요.", "pts": [["dbt CI", "PR마다 parse·compile과 원천 규칙 10개를 조회 전용 역할로 검사"]], "links": [["데이터마트 정의서", "data-path.html#objects"]], "path": "b", "src": "팀 코드(flight_mart, assac_daily)"}, "qs": {"k": "분석 화면", "t": "QuickSight", "cfg": "Athena 뷰 → SPICE · 매일 05:00 새로 고침", "why": "팀과 운영자가 지연 패턴을 탐색하는 분석용이에요. 웹은 승객용 결론 카드라 역할이 달라요.", "path": "b", "src": "AWS 확인 12/9"}, "catalog": {"k": "메타", "t": "Glue Data Catalog", "cfg": "S3 파일의 표 정의", "why": "Athena·QuickSight가 이걸 보고 S3를 표처럼 읽어요.", "path": "b", "src": "AWS 확인 12/9"}, "igw": {"k": "네트워크", "t": "Internet Gateway", "cfg": "VPC의 인터넷 출입구", "why": "ALB와 퍼블릭 서브넷의 Airflow·Fargate가 이걸로 밖과 통신해요.", "path": "s", "src": "AWS 확인 12/9"}, "alb": {"k": "로드 밸런서", "t": "ALB", "cfg": "인터넷 공개 · 80(HTTP)·443(ACM) 둘 다 바로 전달 · 퍼블릭 a·c 두 서브넷", "why": "인터넷에 열린 입구는 이것 하나예요. 뒤의 Fargate 작업이 어느 영역에 떠도 요청을 나눠 줘요.", "path": "s", "src": "AWS 자동 (매시) · 12/9 확인", "live": "alb"}, "af1": {"k": "배치 지휘", "t": "Airflow (EC2)", "cfg": "EC2 2대(a·c, t4g.medium) · Docker Compose · Airflow 3.4 · 스케줄러 2개가 메타데이터 DB 하나를 같이 씀 · DAG 3개(매일 03:00, 매일 05:00, 매달 1일 04:00)", "why": "MWAA는 가장 작은 환경도 월 약 244달러인데 무거운 처리는 Glue·Athena가 해서 Airflow는 순서만 지키면 돼요. dbt 같은 패키지 버전도 직접 골라요.", "pts": [["서버가 죽으면", "두 대 모두 스케줄러가 돌아서 남은 쪽이 이어서 실행해요. 같은 DB에서 행 잠금으로 실행을 가져가기 때문에 같은 DAG 실행이 두 번 생기지 않아요. 실패하면 메일, 성공 기록이 26시간 없으면 경보, 첫 번째 서버는 하드웨어 상태 검사가 2분 연속 실패하면 자동 복구돼요."], ["배포", "Actions가 DAG를 S3에 올리고 서버가 1분마다 가져가요."], ["접속", "보안 그룹에 들어오는 규칙이 하나도 없어요. 서버 접속은 SSM으로만 해요(두 대 모두 SSM 연결 확인)."]], "warn": ["메타데이터 DB가 RDS인지 설정으로는 아직 확인 전"], "links": [["매일 배치 페이지", "daily-batch.html"]], "path": "b", "src": "AWS 자동 (매시) · 12/9 확인", "live": "af"}, "ecs": {"k": "웹", "t": "ECS Fargate (Next.js)", "live": "ecs", "cfg": "서비스 2개(웹 · 예약 예측) · 퍼블릭 a·c 서브넷 · 포트 3000은 ALB에서만, 예측 8080은 웹에서만", "why": "웹 컨테이너 하나라 서버 패치·용량 관리를 하고 싶지 않았어요. 이미지만 바꾸면 새 버전이 떠요.", "pts": [["읽는 곳", "지난 패턴·원인은 RDS, 지금 상태는 DynamoDB(스위치 켜기 전)"]], "warn": ["작업이 1개로 줄면 교체 중 잠깐 끊길 수 있음 → 2개 이상 유지"], "links": [["화면별 데이터 경로", "data-path.html"]], "path": "s", "src": "AWS 자동 (매시)"}, "rds1": {"k": "서빙 DB", "t": "RDS PostgreSQL (주)", "live": "rds", "cfg": "db.t4g.micro · 프라이빗 a · 5432는 웹과 Airflow 보안 그룹에서만 · 자동 백업 1일 · 저장 암호화", "why": "웹 요청마다 Athena를 부르면 느리고 비싸서, 하루 한 번 집계해 두고 웹은 바로 읽어요. 날짜별로 지우고 다시 넣는 한 트랜잭션이라 다시 돌려도 중복이 안 생겨요.", "pts": [["Multi-AZ", "대기 DB에 동기 복제해서 자동 전환. 12/1~7 RDS는 하루 약 1.2달러"]], "links": [["데이터마트 정의서", "data-path.html#objects"]], "path": "b s", "src": "AWS 자동 (매시)"}, "rds2": {"k": "서빙 DB", "t": "RDS 대기 (Standby)", "live": "rds", "cfg": "프라이빗 c · 주 DB와 동기 복제", "why": "한 영역에 장애가 나면 이쪽이 주 DB가 돼요. 평소엔 읽기에 쓰지 않아요.", "path": "s", "src": "AWS 확인 12/9"}, "cw": {"k": "관측", "t": "CloudWatch 경보", "live": "alarms", "cfg": "경보 16개: 수집 5종 오류·멈춤 10, 배치 멈춤 1, Kinesis 2, RDS 2, Airflow 서버 자동 복구 1 → SNS assac-alerts → 메일", "why": "수집 오류·수집 멈춤·배치 멈춤·Kinesis·RDS 이상을 잡아요. 배치는 성공 지표 DailyDagSuccess가 26시간 없으면 울려요.", "path": "r b s", "src": "AWS 자동 (매시)"}, "ssm": {"k": "비밀값", "t": "Parameter Store", "cfg": "SecureString 3개(공공데이터 키, RDS 비밀번호 2개)", "why": "코드와 이미지에 비밀번호를 두지 않아요.", "path": "r b s", "src": "AWS 확인 12/9"}, "budget": {"k": "비용", "t": "Budgets · Cost Explorer", "cfg": "예산 345달러 · 50·70·90% 메일", "why": "12/1~7 합계 약 75달러(하루 약 10.7달러). Flink → EC2 → RDS → QuickSight 순으로 커요.", "path": "", "src": "AWS 자동 (매시) · 12/9 확인", "live": "cost"}, "ecr": {"k": "이미지", "t": "ECR", "cfg": "웹 컨테이너 이미지", "why": "main 병합 때 Actions가 이미지를 올리고 ECS 작업 정의 새 버전을 만들어요.", "path": "d", "src": "AWS 확인 12/9"}, "gh": {"k": "CI/CD", "t": "GitHub Actions", "cfg": "PR 검사 · main 병합 시 Glue 스크립트·DAG·웹 배포", "why": "잡 하나가 폴더 하나라 바뀐 잡만 커밋별 경로로 올려요. 잘못 배포하면 이전 경로나 이전 작업 정의로 되돌려요.", "pts": [["키 없음", "OIDC로 실행할 때만 역할을 빌려요. PR용(조회)과 main 배포용 역할을 나누고 신뢰 정책에 저장소·브랜치를 지정했어요."]], "path": "d", "src": "팀 코드"}, "slack": {"k": "외부", "t": "Slack", "cfg": "지연 알림 채널", "why": "알림 Lambda가 웹훅으로 보내요.", "path": "r", "src": "AWS 확인 12/9"}, "mail": {"k": "외부", "t": "담당자 메일", "cfg": "SNS assac-alerts 구독 (수집·Airflow 장애). 예산 알림만 팀 메일", "why": "운영 경보·배치 실패·예산 알림이 와요.", "path": "r b", "src": "AWS 확인 12/9"}},LL={"flink": "Flink 앱", "ecs": "웹 작업", "rds": "RDS", "alarms": "경보", "kinesis": "Kinesis", "ddb": "서빙 표", "evb": "30분 규칙", "sched": "수집 스케줄", "glue": "어젯밤 Glue", "ge": "품질 검사", "emr": "EMR 앱", "acm": "인증서", "alb": "리스너", "af": "Airflow 서버", "cost": "최근 7일 비용"},S=null;
+var dr=document.getElementById('bdrawer'),sc=document.getElementById('bscrim'),bd=document.getElementById('board'),last=null;
+function e(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lv(k){if(!S)return null;var a=S.aws||{};
+ if(k=='ecs'&&a.ecs)return{t:'실행 '+a.ecs.running_tasks+'/'+a.ecs.desired_tasks,bad:a.ecs.running_tasks<a.ecs.desired_tasks};
+ if(k=='rds'&&a.rds&&a.rds[0]){var r=a.rds[0];return{t:(r.multi_az?'Multi-AZ · ':'')+r.status,bad:r.status!='available'}}
+ if(k=='alarms'&&a.alarms){var al=(a.alarms.by_state||{}).ALARM||0;return{t:a.alarms.total+'개 · '+(al?'울림 '+al:'모두 정상'),bad:al>0}}
+ if(k=='flink'&&a.flink){var b=a.flink.by_status||{};return{t:'실행 '+(b.RUNNING||0)+' · 대기 '+(b.READY||0),bad:false,x:(a.flink.running||[]).join(', ')}}
+
+ var g=a.glue||{};function ms(x){if(x==null)return'';var m=Math.floor(x/60);return(m?m+'분 ':'')+(x%60)+'초'}
+ if(k=='kinesis'&&a.kinesis)return{t:'샤드 '+a.kinesis.shards+' · '+a.kinesis.retention_hours+'시간',bad:a.kinesis.status!='ACTIVE'};
+ if(k=='ddb'&&a.dynamodb)return{t:'TTL '+(a.dynamodb.ttl=='ENABLED'?'켜짐':'꺼짐'),bad:false,x:a.dynamodb.serving_table+' · '+(a.dynamodb.billing=='PAY_PER_REQUEST'?'온디맨드':a.dynamodb.billing)};
+ if(k=='evb'&&a.events){var st=a.events['assac-stream-flight-delay-30m'];if(st)return{t:st=='ENABLED'?'켜짐':'꺼짐',bad:false}}
+ if(k=='sched'&&a.schedules){var ks=Object.keys(a.schedules),on=ks.filter(function(n){return a.schedules[n].state=='ENABLED'});return{t:on.length+'/'+ks.length+'개 켜짐',bad:on.length<ks.length,x:ks.map(function(n){return n+' '+a.schedules[n].expr}).join(', ')}}
+ if(k=='glue'){var js=['assac-glue-adsb-daily','assac-glue-kac-rotation'].map(function(n){return g[n]}).filter(Boolean);if(js.length){var ok=js.every(function(j){return j.last_state=='SUCCEEDED'});return{t:(ok?'성공 ':'확인 필요 ')+(js[0].last_started||'').slice(5,10).replace('-','/'),bad:!ok,x:['assac-glue-adsb-daily','assac-glue-kac-rotation','assac-glue-kac-rotation-quality'].filter(function(n){return g[n]}).map(function(n){return n+' '+g[n].dpu+' DPU, '+g[n].last_state+' '+ms(g[n].last_seconds)}).join(' / ')}}}
+ if(k=='ge'){var q=g['assac-glue-kac-rotation-quality'];if(q)return{t:(q.last_state=='SUCCEEDED'?'통과 ':q.last_state+' ')+(q.last_started||'').slice(5,10).replace('-','/'),bad:q.last_state!='SUCCEEDED'}}
+ if(k=='emr'&&a.emr){var e2=a.emr['assac-emr-trend'];if(e2)return{t:e2,bad:false}}
+ if(k=='acm'&&a.acm)return{t:a.acm.status+(a.acm.not_after?' · ~'+a.acm.not_after.slice(2).replace(/-/g,'.'):''),bad:a.acm.status!='ISSUED',x:'자동 갱신 '+(a.acm.renewal=='ELIGIBLE'?'가능':a.acm.renewal)};
+ if(k=='alb'&&a.alb){var r80=a.alb.listeners.filter(function(l){return l.port==80})[0];return{t:a.alb.listeners.map(function(l){return l.port}).join('·')+(r80?(r80.redirect_to?' · 80→443':' · 80 그대로'):''),bad:false}}
+ if(k=='af'&&a.airflow_ec2)return{t:a.airflow_ec2.running+'대 실행',bad:a.airflow_ec2.running<1,x:a.airflow_ec2.types.join(',')+' · 영역 '+a.airflow_ec2.azs.join('·')+(a.security_groups&&a.security_groups['assac-sg-airflow']?' · 들어오는 규칙 '+a.security_groups['assac-sg-airflow'].length+'개':'')};
+ if(k=='cost'&&a.cost)return{t:'하루 '+a.cost.daily_usd.toFixed(1)+'달러',bad:false,x:a.cost.from.slice(5).replace('-','/')+'~'+a.cost.to.slice(5).replace('-','/')+' 합계 '+a.cost.total_usd.toFixed(1)+'달러'+(a.budget?' · 예산 '+a.budget.limit_usd+'달러':'')};
+ return null}
+function open(id,btn){var d=D[id];if(!d)return;if(last)last.classList.remove('on');last=btn;btn.classList.add('on');
+ document.getElementById('bdk').textContent=d.k;document.getElementById('bdt').textContent=d.t;
+ var h='';var v=d.live&&lv(d.live);if(v)h+='<div class="f"><p class="fl">지금 값 · '+e(S.updated_at||'')+'</p><p class="livev">'+e(LL[d.live]+' '+v.t+(v.x?' ('+v.x+')':''))+'</p></div>';
+ h+='<div class="f"><p class="fl">실제 설정</p><p class="fv mono">'+e(d.cfg)+'</p></div>';
+ h+='<div class="f"><p class="fl">왜 이렇게 했나</p><p class="fv">'+e(d.why)+'</p></div>';
+ if(d.pts&&d.pts.length){h+='<div class="f"><p class="fl">더 물어보면</p>';d.pts.forEach(function(p){h+='<p class="pt"><b>'+e(p[0])+'</b><span>'+e(p[1])+'</span></p>'});h+='</div>'}
+ if(d.warn&&d.warn.length){h+='<div class="f"><p class="fl">확인 중 · 주의</p>';d.warn.forEach(function(w){h+='<p class="warn">'+e(w)+'</p>'});h+='</div>'}
+ if(d.links)d.links=d.links.filter(function(l){return !/\.html/.test(l[1])});if(d.links&&d.links.length){h+='<div class="f"><p class="fl">자세히</p><div class="lk">';d.links.forEach(function(l){h+='<a href="'+e(l[1])+'">'+e(l[0])+' →</a>'});h+='</div></div>'}
+ if(d.src)h+='<p class="fl">근거 · '+e(d.src)+'</p>';document.getElementById('bdb').innerHTML=h;dr.hidden=false;sc.hidden=false;document.getElementById('bdx').focus()}
+function close(){dr.hidden=true;sc.hidden=true;if(last){last.classList.remove('on');last.focus();last=null}}
+bd.addEventListener('click',function(ev){var b=ev.target.closest('.bn');if(b)open(b.getAttribute('data-id'),b);
+ var c=ev.target.closest('.bchips .ptab');if(c){var f=c.getAttribute('data-f');bd.querySelectorAll('.bchips .ptab').forEach(function(x){x.setAttribute('aria-pressed',x===c)});
+  bd.classList.toggle('flt',!!f);bd.querySelectorAll('.bn').forEach(function(n){n.classList.toggle('hit',!!f&&(' '+n.getAttribute('data-p')+' ').indexOf(' '+f+' ')>=0)})}});
+dr.addEventListener('click',function(ev){if(ev.target.closest('#bdx'))close();if(ev.target.closest('.lk a'))close()});
+sc.addEventListener('click',close);document.addEventListener('keydown',function(ev){if(ev.key=='Escape'&&!dr.hidden)close()});
+fetch('/arch/status.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.data)return;S=j.data;S.updated_at=(j.updated_at||'').replace('T',' ').slice(0,16);
+ bd.querySelectorAll('.bn[data-live]').forEach(function(n){var v=lv(n.getAttribute('data-live')),l=n.querySelector('.lv');if(v&&l){l.textContent=v.t;l.hidden=false;if(v.bad)l.classList.add('bad')}})}).catch(function(){});
+})();</script>
+<script id="qa-live">(function(){fetch('/arch/status.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.data||!j.data.aws)return;var a=j.data.aws,v={};
+if(a.alarms){v.alarms_total=a.alarms.total;v.alarms_alarm=(a.alarms.by_state||{}).ALARM||0}
+if(a.flink&&a.flink.running)v.flink_running=a.flink.running.length?a.flink.running.join(', '):'없음';
+if(a.ecs){v.ecs_running=a.ecs.running_tasks;v.ecs_note=a.ecs.running_tasks>=2?'웹 작업은 지금 '+a.ecs.running_tasks+'개라 하나가 죽어도 다른 작업이 요청을 받는 동안 새 작업이 떠요.':'웹 작업은 지금 '+a.ecs.running_tasks+'개라 새로 뜨는 동안 잠깐 끊길 수 있어요. 끊기면 안 되는 서비스라면 2개 이상 두면 돼요.'}
+
+var g=a.glue||{},ga=g['assac-glue-adsb-daily'],gr=g['assac-glue-kac-rotation'],gq=g['assac-glue-kac-rotation-quality'];
+function ms(x){if(x==null)return null;var m=Math.floor(x/60),s2=x%60;return m?m+'분 '+s2+'초':s2+'초'}
+function md(t){return t?(+t.slice(5,7))+'/'+(+t.slice(8,10)):null}
+if(ga){v.glue_t_adsb=ms(ga.last_seconds);v.glue_dpu_adsb=ga.dpu;v.glue_run_day=md(ga.last_started)}
+if(gr){v.glue_t_rot=ms(gr.last_seconds);v.glue_dpu_rot=gr.dpu}
+if(gq){v.glue_t_q=ms(gq.last_seconds);v.glue_dpu_q=gq.dpu}
+if(a.batch&&a.batch.last_success)v.batch_last=md(a.batch.last_success);
+if(a.kinesis){v.kin_ret=a.kinesis.retention_hours;v.kin_shards=a.kinesis.shards}
+if(a.dynamodb){v.ddb_ttl=a.dynamodb.ttl=='ENABLED'?'켜짐':'꺼짐';v.ddb_billing=a.dynamodb.billing=='PAY_PER_REQUEST'?'온디맨드':'용량 지정'}
+if(a.emr&&a.emr['assac-emr-trend'])v.emr_state=a.emr['assac-emr-trend'];
+if(a.network){v.nat=a.network.nat_gateways}
+if(a.security_groups&&a.security_groups['assac-sg-airflow']){var n=a.security_groups['assac-sg-airflow'].length;v.sg_airflow=n?n+'개 있지만':'하나도 없어서'}
+if(a.alb&&a.alb.listeners){v.alb_ports=a.alb.listeners.map(function(l){return l.port+(l.redirect_to?'→'+l.redirect_to:'')}).join('·')}
+if(a.budget){v.budget_limit=a.budget.limit_usd;v.budget_th=a.budget.thresholds.join('·')}
+if(a.cost&&a.cost.top){var K={'Amazon Kinesis Analytics':'Managed Flink','Amazon Elastic Compute Cloud - Compute':'EC2','Amazon Relational Database Service':'RDS','Amazon QuickSight':'QuickSight','Amazon Elastic Load Balancing':'ALB','Amazon Virtual Private Cloud':'VPC','Amazon Kinesis':'Kinesis','Amazon DynamoDB':'DynamoDB','Amazon Elastic Container Service':'ECS'};
+ var t=a.cost.top.filter(function(x){return x.service!='Tax'}),c=a.cost;function nm(x){return (K[x.service]||x.service)+'(약 '+x.usd.toFixed(1)+'달러)'}
+ if(t.length)v.cost_sentence=md(c.from)+'~'+md(c.to)+' 7일 합계 약 '+Math.round(c.total_usd)+'달러, 하루 약 '+c.daily_usd.toFixed(1)+'달러예요(세금 포함). 제일 큰 건 '+(K[t[0].service]||t[0].service)+'(약 '+t[0].usd.toFixed(1)+'달러, '+Math.round(t[0].usd*100/c.total_usd)+'%)이고, 다음이 '+t.slice(1).map(nm).join(', ')+' 순이에요.'}
+if(a.rds&&a.rds[0]){v.rds_maz=a.rds[0].multi_az?'켜짐':'꺼짐';if(a.rds[0].backup_retention_days!=null)v.rds_backup=a.rds[0].backup_retention_days}
+document.querySelectorAll('[data-s]').forEach(function(e){var k=e.getAttribute('data-s');if(k in v){e.textContent=v[k];e.title='자동 갱신 '+(j.updated_at||'').replace('T',' ').slice(0,16)}})}).catch(function(){})})();</script>
+<script src="/arch/frozen.js" defer></script>
+</body>
+</html>

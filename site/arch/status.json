@@ -1,0 +1,238 @@
+{
+  "updated_at": "2026-12-23T11:25+09:00",
+  "source": "https://assac.cloud",
+  "data": {
+    "rotation": {
+      "latest_day": "20261223",
+      "days": 43
+    },
+    "history": {
+      "from": "20230101",
+      "to": "20261130"
+    },
+    "mart_coverage": {
+      "from": "2026-11-23",
+      "to": "2026-12-22",
+      "days": 30
+    },
+    "recent": {
+      "from": "20261111",
+      "to": "20261222",
+      "days": 42,
+      "flights": 20366,
+      "late": 4597,
+      "late_rate_pct": 22.6
+    },
+    "aws": {
+      "ecs": {
+        "services": 2,
+        "running_tasks": 3,
+        "desired_tasks": 3
+      },
+      "rds": [
+        {
+          "engine": "postgres",
+          "class": "db.t4g.micro",
+          "multi_az": true,
+          "status": "available",
+          "backup_retention_days": 1,
+          "storage_encrypted": true
+        }
+      ],
+      "alarms": {
+        "total": 17,
+        "by_state": {
+          "OK": 17
+        },
+        "firing": [],
+        "actions_disabled": 1
+      },
+      "flink": {
+        "apps": 4,
+        "by_status": {
+          "READY": 3,
+          "RUNNING": 1
+        },
+        "running": [
+          "assac-stream-flink-v8-green"
+        ]
+      },
+      "network": {
+        "nat_gateways": 0,
+        "subnets": [
+          {
+            "name": "assac-subnet-private-a",
+            "cidr": "10.0.11.0/24",
+            "az": "a",
+            "public": false
+          },
+          {
+            "name": "assac-subnet-private-c",
+            "cidr": "10.0.12.0/24",
+            "az": "c",
+            "public": false
+          },
+          {
+            "name": "assac-subnet-public-a",
+            "cidr": "10.0.1.0/24",
+            "az": "a",
+            "public": true
+          },
+          {
+            "name": "assac-subnet-public-c",
+            "cidr": "10.0.2.0/24",
+            "az": "c",
+            "public": true
+          }
+        ],
+        "endpoints": [
+          "dynamodb:Gateway",
+          "s3:Gateway"
+        ]
+      },
+      "security_groups": {
+        "assac-sg-rds": [
+          "5432<-assac-sg-airflow",
+          "5432<-assac-sg-dashboard"
+        ],
+        "assac-sg-dashboard": [
+          "3000<-assac-sg-alb"
+        ],
+        "assac-sg-alb": [
+          "443<-anywhere",
+          "80<-anywhere"
+        ],
+        "assac-sg-airflow": [],
+        "assac-sg-predict": [
+          "8080<-assac-sg-dashboard"
+        ]
+      },
+      "airflow_ec2": {
+        "running": 2,
+        "types": [
+          "t4g.medium"
+        ],
+        "azs": [
+          "a",
+          "c"
+        ]
+      },
+      "alb": {
+        "listeners": [
+          {
+            "port": 80,
+            "protocol": "HTTP",
+            "action": "redirect",
+            "redirect_to": "443"
+          },
+          {
+            "port": 443,
+            "protocol": "HTTPS",
+            "action": "forward",
+            "redirect_to": null
+          }
+        ]
+      },
+      "kinesis": {
+        "shards": 1,
+        "retention_hours": 72,
+        "status": "ACTIVE"
+      },
+      "dynamodb": {
+        "serving_table": "assac-stream-aviation-serving-v8",
+        "ttl": "ENABLED",
+        "billing": "PAY_PER_REQUEST",
+        "tables": 7
+      },
+      "events": {
+        "assac-stream-flight-delay-30m": "ENABLED"
+      },
+      "schedules": {
+        "assac-collect-daily": {
+          "expr": "cron(30 2 * * ? *)",
+          "state": "ENABLED"
+        },
+        "assac-icn-1min": {
+          "expr": "rate(1 minutes)",
+          "state": "ENABLED"
+        },
+        "sesac-lcc-adsb-every-minute": {
+          "expr": "rate(1 minute)",
+          "state": "ENABLED"
+        },
+        "assac-weather-10min": {
+          "expr": "rate(10 minutes)",
+          "state": "ENABLED"
+        },
+        "assac-kac-1min": {
+          "expr": "rate(1 minutes)",
+          "state": "ENABLED"
+        }
+      },
+      "glue": {
+        "assac-glue-adsb-daily": {
+          "dpu": 0.0625,
+          "last_state": "SUCCEEDED",
+          "last_started": "2026-12-23T03:00+09:00",
+          "last_seconds": 412
+        },
+        "assac-glue-kac-rotation": {
+          "dpu": 1.0,
+          "last_state": "SUCCEEDED",
+          "last_started": "2026-12-23T03:07+09:00",
+          "last_seconds": 24
+        },
+        "assac-glue-kac-rotation-quality": {
+          "dpu": 0.0625,
+          "last_state": "SUCCEEDED",
+          "last_started": "2026-12-23T03:07+09:00",
+          "last_seconds": 67
+        }
+      },
+      "emr": {
+        "assac-emr-trend": "STOPPED"
+      },
+      "acm": {
+        "status": "ISSUED",
+        "renewal": "ELIGIBLE",
+        "not_after": "2027-06-24"
+      },
+      "batch": {
+        "last_success": "2026-12-23T02:25+09:00"
+      },
+      "cost": {
+        "day": "2026-12-23",
+        "from": "2026-12-16",
+        "to": "2026-12-22",
+        "total_usd": 103.03,
+        "daily_usd": 14.72,
+        "top": [
+          {
+            "service": "Amazon Kinesis Analytics",
+            "usd": 41.9
+          },
+          {
+            "service": "Amazon Elastic Compute Cloud - Compute",
+            "usd": 12.09
+          },
+          {
+            "service": "Amazon QuickSight",
+            "usd": 10.67
+          },
+          {
+            "service": "Amazon Relational Database Service",
+            "usd": 8.47
+          }
+        ]
+      },
+      "budget": {
+        "limit_usd": 345.0,
+        "thresholds": [
+          50.0,
+          70.0,
+          90.0
+        ]
+      }
+    }
+  }
+}
